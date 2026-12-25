@@ -12,6 +12,7 @@
       "vehicle": { "default": "mdi:car" }
     },
     "sensor": {
+      "address": { "default": "mdi:map-marker" },
       "battery_voltage": { "default": "mdi:car-battery" },
       "last_position_update": { "default": "mdi:map-marker-check" },
       "mileage": { "default": "mdi:counter" }

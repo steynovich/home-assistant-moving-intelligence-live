@@ -6,6 +6,8 @@ DOMAIN = "moving_intelligence_live"
 
 # Options: {CONF_VOLTAGE: {"<vehicle id>": {CONF_ENABLED: bool, CONF_INTERVAL: minutes}}}
 CONF_VOLTAGE = "voltage"
+# {CONF_SHOW_ADDRESS: {"<vehicle id>": bool}}
+CONF_SHOW_ADDRESS = "show_address"
 CONF_ENABLED = "enabled"
 CONF_INTERVAL = "interval"
 CONF_VEHICLE = "vehicle"
@@ -18,6 +20,7 @@ VEHICLE_UPDATE_INTERVAL = timedelta(hours=1)
 # Live entities keep their last value this long after losing the connection.
 CONNECTION_GRACE_PERIOD = timedelta(seconds=60)
 
+KEY_ADDRESS = "address"
 KEY_MILEAGE = "mileage"
 KEY_BATTERY_VOLTAGE = "battery_voltage"
 KEY_READ_BATTERY_VOLTAGE = "read_battery_voltage"

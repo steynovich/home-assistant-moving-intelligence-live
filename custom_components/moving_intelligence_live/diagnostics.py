@@ -14,7 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_ENABLED, CONF_INTERVAL
-from .coordinator import MovingIntelligenceConfigEntry, voltage_options
+from .coordinator import MovingIntelligenceConfigEntry, show_address, voltage_options
 
 
 async def async_get_config_entry_diagnostics(
@@ -41,6 +41,7 @@ async def async_get_config_entry_diagnostics(
         vehicles[f"vehicle_{number}"] = {
             "brand": vehicle.brand,
             "model": vehicle.model,
+            "address_shown": show_address(entry, vehicle.id),
             "voltage_enabled": options[CONF_ENABLED],
             "voltage_interval_minutes": options[CONF_INTERVAL],
             "entities_available": {

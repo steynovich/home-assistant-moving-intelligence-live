@@ -21,9 +21,13 @@ from custom_components.moving_intelligence_live.api import (
     TooManyAttemptsError,
 )
 from custom_components.moving_intelligence_live.api.client import _token_expiry
-from custom_components.moving_intelligence_live.api.models import shape
+from custom_components.moving_intelligence_live.api.models import (
+    Position,
+    format_address,
+    shape,
+)
 
-from .fake_server import EMAIL, PASSWORD, VOLVO, FakeServer, error
+from .fake_server import EMAIL, PASSWORD, VOLVO, FakeServer, error, make_position
 
 LOGIN = "account/logindtowithlanguage"
 CONTEXT = "account/get-context"
@@ -182,3 +186,43 @@ def test_shape_depth() -> None:
         value = {"a": value}
     assert "dict" in str(shape(value))
     assert shape({"a": []}) == {"a": []}
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        (
+            {"road": "Dorpsstraat", "houseNumber": 12, "city": "Utrecht"},
+            "Dorpsstraat 12, Utrecht",
+        ),
+        (
+            {
+                "road": "Dorpsstraat",
+                "city": "Utrecht",
+                "country": "Nederland",
+                "alias": "Office",
+            },
+            "Dorpsstraat, Utrecht",
+        ),
+        (
+            {"road": "r:A2|e:Everdingen|12", "city": "null|m:Vianen"},
+            "A2/Everdingen/(12), Vianen",
+        ),
+        ({"road": None, "houseNumber": "12", "city": "Utrecht"}, "Utrecht"),
+        ({"road": "Dorpsstraat", "city": ""}, "Dorpsstraat"),
+        ({"road": "||", "city": " "}, None),
+        ({}, None),
+        (None, None),
+        ("text", None),
+    ],
+)
+def test_format_address(location: Any, expected: str | None) -> None:
+    """Addresses are road, house number and city; codes are removed."""
+    assert format_address(location) == expected
+
+
+def test_address_not_in_repr() -> None:
+    """Logging a position by accident does not reveal the address."""
+    position = Position.from_api(make_position())
+    assert position.address
+    assert position.address not in repr(position)

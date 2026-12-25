@@ -48,6 +48,7 @@ CAR = "volvo_xc40_1234821"
 TRACKER = f"device_tracker.{CAR}"
 MILEAGE = f"sensor.{CAR}_mileage"
 VOLTAGE = f"sensor.{CAR}_battery_voltage"
+ADDRESS = f"sensor.{CAR}_address"
 
 
 def state(hass: HomeAssistant, entity_id: str) -> str | None:
@@ -69,6 +70,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert tracker.attributes["latitude"] == 52.123456
     assert tracker.attributes["longitude"] == 4.654321
     assert state(hass, f"sensor.{CAR}_speed") == "87"
+    assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
     assert state(hass, f"binary_sensor.{CAR}_engine") == "on"
     assert (
         state(hass, f"sensor.{CAR}_last_position_update")
@@ -262,6 +264,35 @@ async def test_live_updates(
     await server.push(make_position(speed=None, engineOn=None, date=None))
     await until(lambda: state(hass, speed) == "unknown")
     assert state(hass, f"sensor.{CAR}_last_position_update") == "unknown"
+
+
+async def test_address(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """The address follows the position; without one it is unknown."""
+    await server.push(make_position(location=None, date=1798200001))
+    await until(lambda: state(hass, ADDRESS) == STATE_UNKNOWN)
+    assert state(hass, TRACKER) == "not_home"
+    await server.push(make_position(location={"road": "x" * 300}, date=1798200002))
+    await until(lambda: state(hass, ADDRESS) == "x" * 255)
+
+
+async def test_address_turned_off(
+    hass: HomeAssistant, loaded: MockConfigEntry, until: Until
+) -> None:
+    """Turning the address off removes the sensor of that vehicle only."""
+    hass.config_entries.async_update_entry(
+        loaded, options={"show_address": {str(VOLVO): False}}
+    )
+    assert await hass.config_entries.async_reload(loaded.entry_id)
+    await until(lambda: state(hass, TRACKER) == "not_home")
+    assert er.async_get(hass).async_get(ADDRESS) is None
+    assert state(hass, ADDRESS) is None
+    assert state(hass, "sensor.vehicle_1234822_address") is not None
+
+    hass.config_entries.async_update_entry(loaded, options={})
+    assert await hass.config_entries.async_reload(loaded.entry_id)
+    await until(lambda: state(hass, ADDRESS) == "Secretstreet, Hiddentown")
 
 
 async def test_update_entity_action(
@@ -596,8 +627,14 @@ async def test_diagnostics(
     registries = str(
         dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     )
+    # The address sensor is the only place for the address.
+    assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
     states = str(
-        [(item.state, dict(item.attributes)) for item in hass.states.async_all()]
+        [
+            (item.state, dict(item.attributes))
+            for item in hass.states.async_all()
+            if item.entity_id != ADDRESS
+        ]
     )
     for value in PRIVATE.values():
         assert value not in registries + states, value

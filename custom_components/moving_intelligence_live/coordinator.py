@@ -30,6 +30,7 @@ from .api.errors import NO_PERMISSION
 from .const import (
     CONF_ENABLED,
     CONF_INTERVAL,
+    CONF_SHOW_ADDRESS,
     CONF_VOLTAGE,
     CONNECTION_GRACE_PERIOD,
     DEFAULT_VOLTAGE_INTERVAL,
@@ -70,6 +71,12 @@ def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
         CONF_INTERVAL: DEFAULT_VOLTAGE_INTERVAL,
         **entry.options.get(CONF_VOLTAGE, {}).get(str(vehicle_id), {}),
     }
+
+
+def show_address(entry: ConfigEntry, vehicle_id: int) -> bool:
+    """Return whether the vehicle has an address sensor; on by default."""
+    shown: bool = entry.options.get(CONF_SHOW_ADDRESS, {}).get(str(vehicle_id), True)
+    return shown
 
 
 def _translated(err: MovingIntelligenceError) -> ConfigEntryAuthFailed | UpdateFailed:

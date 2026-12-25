@@ -19,6 +19,7 @@ ID, for example "Volvo XC40 (1234821)".
 | Device tracker | Live | The location of the vehicle |
 | Speed | Live | |
 | Engine | Live | On or off |
+| Address | Live | Road, house number if known, and city. On by default, see [Options](#options) |
 | Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
@@ -69,6 +70,7 @@ its own settings:
 
 | Option | Default | Description |
 | --- | --- | --- |
+| Show address | On | Adds the address sensor. Turning it off removes the sensor |
 | Read battery voltage periodically | Off | When off, the voltage is only read when you press the button |
 | Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
 
@@ -99,10 +101,17 @@ actions:
 
 ## Privacy
 
-The licence plate, chassis number and street address are not stored in Home
-Assistant. Coordinates are, because a device tracker needs them: Home Assistant
-keeps them in its history. To prevent that, exclude the device tracker from the
-[recorder](https://www.home-assistant.io/integrations/recorder/).
+The licence plate and chassis number are not stored in Home Assistant.
+
+Coordinates and addresses are: Home Assistant keeps them in its history, by
+default for 10 days. To prevent that, exclude the device tracker and the address
+sensor from the [recorder](https://www.home-assistant.io/integrations/recorder/).
+You can also turn off **Show address** in the [options](#options) of a vehicle.
+Addresses that are already in the history stay there until Home Assistant clears
+them.
+
+Locations and addresses are never part of the log messages of this integration
+or its diagnostics.
 
 ## Troubleshooting
 
@@ -131,7 +140,7 @@ installation, such as its version and your custom integrations.
 3. Choose **Disable debug logging**. Your browser downloads the log.
 
 The log shows logins, requests, the live connection, and when positions arrive.
-Messages of this integration contain no locations, login details or vehicle IDs;
+Messages of this integration contain no locations, addresses, login details or vehicle IDs;
 vehicles are called "vehicle_1" and so on, the same as in the diagnostics. The
 file also contains messages of Home Assistant itself and other integrations,
 which can include entity names. Read it before you share it publicly.

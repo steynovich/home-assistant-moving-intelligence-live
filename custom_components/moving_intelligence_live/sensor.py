@@ -1,4 +1,4 @@
-"""Sensors for speed, last position update, mileage and battery voltage."""
+"""Sensors for speed, address, last position update, mileage and battery voltage."""
 
 from __future__ import annotations
 
@@ -9,31 +9,35 @@ from functools import partial
 from typing import override
 
 from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.const import (
+    MAX_LENGTH_STATE_STATE,
     EntityCategory,
     UnitOfElectricPotential,
     UnitOfLength,
     UnitOfSpeed,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import Position, Vehicle
-from .const import DOMAIN, KEY_BATTERY_VOLTAGE, KEY_MILEAGE
+from .const import DOMAIN, KEY_ADDRESS, KEY_BATTERY_VOLTAGE, KEY_MILEAGE
 from .coordinator import (
     MovingIntelligenceConfigEntry,
     PositionCoordinator,
     VehicleCoordinator,
     VoltageCoordinator,
     async_get_voltage_coordinator,
+    show_address,
 )
-from .entity import LiveEntity, VehicleEntity, async_add_vehicle_entities
+from .entity import LiveEntity, VehicleEntity, async_add_vehicle_entities, unique_id
 
 PARALLEL_UPDATES = 0
 
@@ -42,7 +46,7 @@ PARALLEL_UPDATES = 0
 class LiveSensorDescription(SensorEntityDescription):
     """Describes a sensor that reads a field of the position."""
 
-    value_fn: Callable[[Position], int | datetime | None]
+    value_fn: Callable[[Position], str | int | datetime | None]
 
 
 LIVE_SENSORS = (
@@ -52,6 +56,13 @@ LIVE_SENSORS = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         value_fn=lambda position: position.speed,
+    ),
+    LiveSensorDescription(
+        key=KEY_ADDRESS,
+        translation_key=KEY_ADDRESS,
+        value_fn=lambda position: (
+            position.address[:MAX_LENGTH_STATE_STATE] if position.address else None
+        ),
     ),
     LiveSensorDescription(
         key="last_position_update",
@@ -75,6 +86,10 @@ async def async_setup_entry(
         sensors: dict[tuple[int, str], Callable[[], Entity]] = {}
         for vehicle in data.vehicles.data.vehicles.values():
             for description in LIVE_SENSORS:
+                if description.key == KEY_ADDRESS and not show_address(
+                    entry, vehicle.id
+                ):
+                    continue
                 sensors[vehicle.id, description.key] = partial(
                     LiveSensor, data.positions, vehicle, description
                 )
@@ -90,7 +105,23 @@ async def async_setup_entry(
             )
         return sensors
 
+    _async_remove_hidden_addresses(hass, entry)
     async_add_vehicle_entities(entry, async_add_entities, wanted)
+
+
+@callback
+def _async_remove_hidden_addresses(
+    hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
+) -> None:
+    """Remove address sensors that were turned off in the options."""
+    registry = er.async_get(hass)
+    for vehicle_id in entry.runtime_data.vehicles.data.vehicles:
+        if show_address(entry, vehicle_id):
+            continue
+        if entity_id := registry.async_get_entity_id(
+            SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, KEY_ADDRESS)
+        ):
+            registry.async_remove(entity_id)
 
 
 class LiveSensor(LiveEntity, SensorEntity):
@@ -110,7 +141,7 @@ class LiveSensor(LiveEntity, SensorEntity):
 
     @property
     @override
-    def native_value(self) -> int | datetime | None:
+    def native_value(self) -> str | int | datetime | None:
         """Return the value from the latest position."""
         if self.position is None:
             return None

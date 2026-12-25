@@ -147,32 +147,36 @@ async def _pick(hass: HomeAssistant, entry: MockConfigEntry, vehicle: int) -> An
 async def test_options(
     hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
 ) -> None:
-    """Voltage is set per vehicle, and off with an hour interval by default."""
+    """Settings are per vehicle; the address is on and the voltage off by default."""
     result = await _pick(hass, loaded, VOLVO)
-    assert result["step_id"] == "voltage"
+    assert result["step_id"] == "settings"
     suggested = {
         str(key): key.description["suggested_value"]
         for key in result["data_schema"].schema
     }
-    assert suggested == {"enabled": False, "interval": 60}
+    assert suggested == {"show_address": True, "enabled": False, "interval": 60}
 
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"enabled": True, "interval": 1}
+        result["flow_id"], {"show_address": True, "enabled": True, "interval": 1}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await until(lambda: hass.states.get("sensor.volvo_xc40_1234821_battery_voltage"))
+    assert hass.states.get("sensor.vehicle_1234822_address")
 
     result = await _pick(hass, loaded, UNNAMED)
     await hass.config_entries.options.async_configure(
-        result["flow_id"], {"enabled": False, "interval": 30}
+        result["flow_id"], {"show_address": False, "enabled": False, "interval": 30}
     )
     assert loaded.options == {
+        "show_address": {str(VOLVO): True, str(UNNAMED): False},
         "voltage": {
             str(VOLVO): {"enabled": True, "interval": 1},
             str(UNNAMED): {"enabled": False, "interval": 30},
-        }
+        },
     }
     await hass.async_block_till_done()
+    assert hass.states.get("sensor.volvo_xc40_1234821_address")
+    assert hass.states.get("sensor.vehicle_1234822_address") is None
 
 
 @pytest.mark.parametrize("interval", [0, 1441])
@@ -183,7 +187,8 @@ async def test_options_interval_limits(
     result = await _pick(hass, loaded, VOLVO)
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(
-            result["flow_id"], {"enabled": True, "interval": interval}
+            result["flow_id"],
+            {"show_address": True, "enabled": True, "interval": interval},
         )
 
 

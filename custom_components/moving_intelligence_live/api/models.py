@@ -1,12 +1,12 @@
 """Data returned by the Moving Intelligence client.
 
-Only the fields the integration needs are kept: licence plate, chassis number
-and street address are dropped here on purpose.
+Only the fields the integration needs are kept: licence plate and chassis
+number are dropped here on purpose.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import re
 from typing import Any, Self
@@ -56,6 +56,8 @@ class Position:
     speed: int | None
     engine_on: bool | None
     timestamp: datetime | None
+    # Not in the repr, so it can't end up in a log by accident.
+    address: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Self:
@@ -68,7 +70,26 @@ class Position:
             speed=data.get("speed"),
             engine_on=data.get("engineOn"),
             timestamp=datetime.fromtimestamp(date, UTC) if date else None,
+            address=format_address(data.get("location")),
         )
+
+
+def format_address(location: Any) -> str | None:
+    """Return "road number, city", or None when there is no address.
+
+    Like in the web app, roads and cities can be lists such as "r:A2|e:Exit|12",
+    where a letter gives the kind of each part.
+    """
+    if not isinstance(location, dict):
+        return None
+    road = "/".join(
+        f"({part})" if part.isdecimal() else part
+        for part in _parts(location.get("road"))
+    )
+    number = _text(location.get("houseNumber"))
+    street = f"{road} {number}" if road and number else road
+    city = next(iter(_parts(location.get("city"))), "")
+    return ", ".join(part for part in (street, city) if part) or None
 
 
 def shape(value: Any, depth: int = 0) -> Any:
@@ -85,6 +106,13 @@ def shape(value: Any, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [shape(value[0], depth + 1)] if value else []
     return type(value).__name__
+
+
+def _parts(value: Any) -> list[str]:
+    """Split a coded road or city, and remove the letters."""
+    parts = (part.strip() for part in (_text(value) or "").split("|"))
+    texts = (part[2:].strip() if part[1:2] == ":" else part for part in parts)
+    return [text for text in texts if text and text != "null"]
 
 
 def _text(value: Any) -> str | None:

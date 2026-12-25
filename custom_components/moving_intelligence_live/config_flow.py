@@ -40,13 +40,14 @@ from .api import (
 from .const import (
     CONF_ENABLED,
     CONF_INTERVAL,
+    CONF_SHOW_ADDRESS,
     CONF_VEHICLE,
     CONF_VOLTAGE,
     DOMAIN,
     MAX_VOLTAGE_INTERVAL,
     MIN_VOLTAGE_INTERVAL,
 )
-from .coordinator import MovingIntelligenceConfigEntry, voltage_options
+from .coordinator import MovingIntelligenceConfigEntry, show_address, voltage_options
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,8 +64,9 @@ CREDENTIALS_SCHEMA = probatio.Schema(
     }
 )
 
-VOLTAGE_SCHEMA = probatio.Schema(
+VEHICLE_SCHEMA = probatio.Schema(
     {
+        probatio.Required(CONF_SHOW_ADDRESS): BooleanSelector(),
         probatio.Required(CONF_ENABLED): BooleanSelector(),
         probatio.Required(CONF_INTERVAL): probatio.All(
             NumberSelector(
@@ -90,9 +92,9 @@ class MovingIntelligenceConfigFlow(ConfigFlow, domain=DOMAIN):
     @override
     def async_get_options_flow(
         config_entry: MovingIntelligenceConfigEntry,
-    ) -> VoltageOptionsFlow:
+    ) -> VehicleOptionsFlow:
         """Return the options flow."""
-        return VoltageOptionsFlow()
+        return VehicleOptionsFlow()
 
     @override
     async def async_step_user(
@@ -169,8 +171,8 @@ class MovingIntelligenceConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
 
-class VoltageOptionsFlow(OptionsFlowWithReload):
-    """Set the battery voltage options of one vehicle."""
+class VehicleOptionsFlow(OptionsFlowWithReload):
+    """Change the settings of one vehicle."""
 
     _vehicle_id: int
 
@@ -185,7 +187,7 @@ class VoltageOptionsFlow(OptionsFlowWithReload):
             return self.async_abort(reason="no_vehicles")
         if user_input is not None:
             self._vehicle_id = int(user_input[CONF_VEHICLE])
-            return await self.async_step_voltage()
+            return await self.async_step_settings()
         options = [
             SelectOptionDict(value=str(vehicle.id), label=vehicle.name)
             for vehicle in vehicles.values()
@@ -202,25 +204,39 @@ class VoltageOptionsFlow(OptionsFlowWithReload):
             last_step=False,
         )
 
-    async def async_step_voltage(
+    async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Turn the voltage of the vehicle on or off and set its interval."""
+        """Ask whether to show the address, and when to read the voltage."""
         options = self.config_entry.options
+        key = str(self._vehicle_id)
         if user_input is not None:
             return self.async_create_entry(
                 data={
                     **options,
+                    CONF_SHOW_ADDRESS: {
+                        **options.get(CONF_SHOW_ADDRESS, {}),
+                        key: user_input[CONF_SHOW_ADDRESS],
+                    },
                     CONF_VOLTAGE: {
                         **options.get(CONF_VOLTAGE, {}),
-                        str(self._vehicle_id): user_input,
+                        key: {
+                            CONF_ENABLED: user_input[CONF_ENABLED],
+                            CONF_INTERVAL: user_input[CONF_INTERVAL],
+                        },
                     },
                 }
             )
         return self.async_show_form(
-            step_id="voltage",
+            step_id="settings",
             data_schema=self.add_suggested_values_to_schema(
-                VOLTAGE_SCHEMA, voltage_options(self.config_entry, self._vehicle_id)
+                VEHICLE_SCHEMA,
+                {
+                    CONF_SHOW_ADDRESS: show_address(
+                        self.config_entry, self._vehicle_id
+                    ),
+                    **voltage_options(self.config_entry, self._vehicle_id),
+                },
             ),
             last_step=True,
         )
