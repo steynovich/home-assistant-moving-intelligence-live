@@ -60,7 +60,7 @@ class AccountData:
 
     vehicles: dict[int, Vehicle]
     # Kilometres. Vehicles without permission to read the mileage are left out;
-    # None means that reading it failed this time.
+    # None means that getting it failed this time.
     mileage: dict[int, float | None]
 
 
@@ -155,7 +155,7 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
                 len(vehicles.keys() - known.keys()),
                 len(known.keys() - vehicles.keys()),
             )
-            readings = await asyncio.gather(
+            mileages = await asyncio.gather(
                 *(
                     self._async_get_mileage(vehicle_id, number)
                     for number, vehicle_id in enumerate(vehicles, start=1)
@@ -168,7 +168,7 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             mileage={
                 vehicle_id: mileage
                 for vehicle_id, (supported, mileage) in zip(
-                    vehicles, readings, strict=True
+                    vehicles, mileages, strict=True
                 )
                 if supported
             },
@@ -199,7 +199,7 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             self.mileage_errors[vehicle_id] = err.code
             if isinstance(err, ApiError) and err.code == NO_PERMISSION:
                 return False, None
-            _LOGGER.debug("Reading mileage of vehicle_%s failed: %s", number, err)
+            _LOGGER.debug("Getting mileage of vehicle_%s failed: %s", number, err)
             return True, None
         self.mileage_errors.pop(vehicle_id, None)
         return True, mileage

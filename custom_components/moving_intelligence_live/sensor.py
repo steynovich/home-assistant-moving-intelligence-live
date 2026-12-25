@@ -205,7 +205,7 @@ class MileageSensor(VehicleEntity[VehicleCoordinator], SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return whether the last reading succeeded."""
+        """Return whether the last refresh got the mileage."""
         return super().available and self.native_value is not None
 
     @property

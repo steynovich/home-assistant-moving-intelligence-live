@@ -706,7 +706,7 @@ async def test_debug_logging(
         "2 vehicles in the account, 2 added and 0 removed",
         "1 vehicles in the account, 0 added and 1 removed",
         "Position received for vehicle_1, age",
-        "Reading mileage of vehicle_1 failed: server error 3000",
+        "Getting mileage of vehicle_1 failed: server error 3000",
         "Token rejected, logging in again",
         "Token was replaced, reconnecting",
         "Reconnecting in",

@@ -1,7 +1,7 @@
 # Moving Intelligence Live for Home Assistant
 
 Shows the live location of vehicles with a [Moving Intelligence](https://movingintelligence.com)
-tracker in Home Assistant. Locations are pushed by the server while you drive,
+tracker in Home Assistant. Positions are pushed by the server while you drive,
 so there is no polling delay.
 
 > [!IMPORTANT]
@@ -13,6 +13,9 @@ so there is no polling delay.
 
 One device per vehicle, named after its brand, model and Moving Intelligence
 ID, for example "Volvo XC40 (1234821)".
+
+A vehicle can also be a boat, motorcycle or trailer: anything Moving Intelligence
+calls an object.
 
 | Entity | Updated | Notes |
 | --- | --- | --- |

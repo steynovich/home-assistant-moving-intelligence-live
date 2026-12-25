@@ -1,0 +1,52 @@
+# Moving Intelligence Live
+
+Brings the live data of vehicles with a Moving Intelligence tracker into Home Assistant.
+
+## Language
+
+**Vehicle**:
+Anything with a tracker that is in the account, such as a car, motorcycle, boat or trailer. Moving Intelligence calls this an object.
+_Avoid_: Object, car, entity
+
+**Tracker**:
+The Moving Intelligence hardware in a vehicle that reports its positions.
+_Avoid_: Device, unit
+
+**Device tracker**:
+The Home Assistant entity that shows a vehicle's location. Always use the full name.
+_Avoid_: Tracker
+
+**Position**:
+What a tracker reported about its vehicle at one moment: the location, plus details such as speed, heading and engine state.
+_Avoid_: Location update, position event
+
+**Location**:
+Where a vehicle is, as coordinates. An address describes a location.
+_Avoid_: Position, when only the place is meant
+
+**Trip**:
+One journey of a vehicle, from start to end, as recorded by Moving Intelligence. The engine being on doesn't define a trip.
+_Avoid_: Route, ride, journey
+
+**Live**:
+Pushed by Moving Intelligence as soon as a new position arrives there, not fetched at an interval. Live data can still be old, if the tracker hasn't reported for a while.
+_Avoid_: Real-time, current
+
+**Live connection**:
+The connection from Home Assistant to Moving Intelligence over which positions are pushed. It says nothing about whether a tracker has reception.
+_Avoid_: Websocket, stream (outside the code)
+
+**Live entity**:
+An entity whose value comes from the latest position, such as the device tracker, speed or engine. Mileage and battery voltage are not live.
+
+**Refresh**:
+Getting the account's list of vehicles and their mileage from Moving Intelligence.
+_Avoid_: Update, sync, poll
+
+**Reading**:
+A request for the battery voltage of one vehicle, which may contact its tracker and use power from the battery.
+_Avoid_: Refresh, measurement
+
+**Battery**:
+The low-voltage battery that powers a vehicle's electronics, usually 12 V. It is not the drive battery of an electric vehicle.
+_Avoid_: Accu, drive battery
