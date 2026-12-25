@@ -39,6 +39,8 @@ async def async_setup_entry(
 class VehicleTracker(LiveEntity, TrackerEntity):
     """The live location of a vehicle."""
 
+    # The main entity of the device; Home Assistant makes trackers diagnostic.
+    _attr_entity_category = None  # type: ignore[assignment]
     _attr_name = None
     _attr_translation_key = "vehicle"
     _attr_source_type = SourceType.GPS

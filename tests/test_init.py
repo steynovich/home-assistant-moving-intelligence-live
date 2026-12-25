@@ -65,6 +65,7 @@ async def refresh(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     """All entities show the data of the server."""
+    assert er.async_get(hass).async_get(TRACKER).entity_category is None
     tracker = hass.states.get(TRACKER)
     assert tracker.state == "not_home"
     assert tracker.attributes["latitude"] == 52.123456
