@@ -559,14 +559,17 @@ async def test_reconnect_button(
     loaded: MockConfigEntry,
     until: Until,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The button replaces the connection, and skips the wait during an outage."""
     monkeypatch.setattr(stream, "MIN_BACKOFF", 1000)
     monkeypatch.setattr(stream, "MAX_BACKOFF", 1000)
     connection = loaded.runtime_data.positions.stream
+    caplog.set_level(logging.DEBUG)
     await press(hass, RECONNECT)
     await until(lambda: connection.connect_count == 2 and connection.connected)
     await until(lambda: len(server.sockets) == 2)
+    assert "Reconnecting in" not in caplog.text
     assert server.sockets[0].closed
     assert state(hass, TRACKER) == "not_home"
 

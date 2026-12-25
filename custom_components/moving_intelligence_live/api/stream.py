@@ -84,7 +84,8 @@ class PositionStream:
             if loop.time() - started >= STABLE_AFTER:
                 backoff = MIN_BACKOFF
             delay = backoff * random.uniform(0.8, 1.2)
-            _LOGGER.debug("Reconnecting in %.0f s", delay)
+            if not self._reconnect_now.is_set():
+                _LOGGER.debug("Reconnecting in %.0f s", delay)
             try:
                 async with asyncio.timeout(delay):
                     await self._reconnect_now.wait()
