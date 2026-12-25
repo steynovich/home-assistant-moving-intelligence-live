@@ -56,22 +56,33 @@ class Position:
     speed: int | None
     engine_on: bool | None
     timestamp: datetime | None
-    # Not in the repr, so it can't end up in a log by accident.
+    trip_start: datetime | None
+    # Not in the repr, so they can't end up in a log by accident.
     address: str | None = field(default=None, repr=False)
+    city: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Self:
         """Create a position; the server sends degrees x 1,000,000."""
-        date = data.get("date")
+        location = data.get("location")
         return cls(
             vehicle_id=int(data["entityId"]),
             latitude=data["latitude"] / 1_000_000,
             longitude=data["longitude"] / 1_000_000,
             speed=data.get("speed"),
             engine_on=data.get("engineOn"),
-            timestamp=datetime.fromtimestamp(date, UTC) if date else None,
-            address=format_address(data.get("location")),
+            timestamp=_time(data.get("date")),
+            trip_start=_time(data.get("routeStartDate")),
+            address=format_address(location),
+            city=format_city(location),
         )
+
+
+def format_city(location: Any) -> str | None:
+    """Return the city, or None when it is unknown."""
+    if not isinstance(location, dict):
+        return None
+    return next(iter(_parts(location.get("city"))), None)
 
 
 def format_address(location: Any) -> str | None:
@@ -88,8 +99,7 @@ def format_address(location: Any) -> str | None:
     )
     number = _text(location.get("houseNumber"))
     street = f"{road} {number}" if road and number else road
-    city = next(iter(_parts(location.get("city"))), "")
-    return ", ".join(part for part in (street, city) if part) or None
+    return ", ".join(part for part in (street, format_city(location)) if part) or None
 
 
 def shape(value: Any, depth: int = 0) -> Any:
@@ -106,6 +116,11 @@ def shape(value: Any, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [shape(value[0], depth + 1)] if value else []
     return type(value).__name__
+
+
+def _time(value: Any) -> datetime | None:
+    """Convert a time in seconds; 0 and None mean unknown."""
+    return datetime.fromtimestamp(value, UTC) if value else None
 
 
 def _parts(value: Any) -> list[str]:

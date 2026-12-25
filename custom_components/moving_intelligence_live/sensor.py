@@ -1,4 +1,4 @@
-"""Sensors for speed, address, last position update, mileage and battery voltage."""
+"""Sensors for live data, mileage and battery voltage."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import Position, Vehicle
-from .const import DOMAIN, KEY_ADDRESS, KEY_BATTERY_VOLTAGE, KEY_MILEAGE
+from .const import DOMAIN, KEY_ADDRESS, KEY_BATTERY_VOLTAGE, KEY_CITY, KEY_MILEAGE
 from .coordinator import (
     MovingIntelligenceConfigEntry,
     PositionCoordinator,
@@ -49,6 +49,9 @@ class LiveSensorDescription(SensorEntityDescription):
     value_fn: Callable[[Position], str | int | datetime | None]
 
 
+# These sensors exist only if the address is shown.
+ADDRESS_KEYS = (KEY_ADDRESS, KEY_CITY)
+
 LIVE_SENSORS = (
     LiveSensorDescription(
         key="speed",
@@ -63,6 +66,19 @@ LIVE_SENSORS = (
         value_fn=lambda position: (
             position.address[:MAX_LENGTH_STATE_STATE] if position.address else None
         ),
+    ),
+    LiveSensorDescription(
+        key=KEY_CITY,
+        translation_key=KEY_CITY,
+        value_fn=lambda position: (
+            position.city[:MAX_LENGTH_STATE_STATE] if position.city else None
+        ),
+    ),
+    LiveSensorDescription(
+        key="trip_start",
+        translation_key="trip_start",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda position: position.trip_start,
     ),
     LiveSensorDescription(
         key="last_position_update",
@@ -86,7 +102,7 @@ async def async_setup_entry(
         sensors: dict[tuple[int, str], Callable[[], Entity]] = {}
         for vehicle in data.vehicles.data.vehicles.values():
             for description in LIVE_SENSORS:
-                if description.key == KEY_ADDRESS and not show_address(
+                if description.key in ADDRESS_KEYS and not show_address(
                     entry, vehicle.id
                 ):
                     continue
@@ -113,15 +129,16 @@ async def async_setup_entry(
 def _async_remove_hidden_addresses(
     hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
 ) -> None:
-    """Remove address sensors that were turned off in the options."""
+    """Remove address and city sensors that were turned off in the options."""
     registry = er.async_get(hass)
     for vehicle_id in entry.runtime_data.vehicles.data.vehicles:
         if show_address(entry, vehicle_id):
             continue
-        if entity_id := registry.async_get_entity_id(
-            SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, KEY_ADDRESS)
-        ):
-            registry.async_remove(entity_id)
+        for key in ADDRESS_KEYS:
+            if entity_id := registry.async_get_entity_id(
+                SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, key)
+            ):
+                registry.async_remove(entity_id)
 
 
 class LiveSensor(LiveEntity, SensorEntity):

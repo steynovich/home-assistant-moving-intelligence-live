@@ -52,6 +52,7 @@ def make_position(vehicle_id: int = VOLVO, **changes: Any) -> dict[str, Any]:
         "speed": 87,
         "location": {"road": PRIVATE["road"], "city": PRIVATE["city"]},
         "date": 1798200000,
+        "routeStartDate": 1798199000,
         "routePoints": [{"speed": 80, "latitude": 52123000}],
         **changes,
     }

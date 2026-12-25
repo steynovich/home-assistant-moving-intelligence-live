@@ -20,6 +20,8 @@ ID, for example "Volvo XC40 (1234821)".
 | Speed | Live | |
 | Engine | Live | On or off |
 | Address | Live | Road, house number if known, and city. On by default, see [Options](#options) |
+| City | Live | Shown and hidden together with the address |
+| Trip start | Live | When the current or last trip started |
 | Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
@@ -70,7 +72,7 @@ its own settings:
 
 | Option | Default | Description |
 | --- | --- | --- |
-| Show address | On | Adds the address sensor. Turning it off removes the sensor |
+| Show address and city | On | Adds the address and city sensors. Turning it off removes both |
 | Read battery voltage periodically | Off | When off, the voltage is only read when you press the button |
 | Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
 
@@ -104,9 +106,9 @@ actions:
 The licence plate and chassis number are not stored in Home Assistant.
 
 Coordinates and addresses are: Home Assistant keeps them in its history, by
-default for 10 days. To prevent that, exclude the device tracker and the address
-sensor from the [recorder](https://www.home-assistant.io/integrations/recorder/).
-You can also turn off **Show address** in the [options](#options) of a vehicle.
+default for 10 days. To prevent that, exclude the device tracker and the
+address and city sensors from the [recorder](https://www.home-assistant.io/integrations/recorder/).
+You can also turn off **Show address and city** in the [options](#options) of a vehicle.
 Addresses that are already in the history stay there until Home Assistant clears
 them.
 

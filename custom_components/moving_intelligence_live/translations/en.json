@@ -61,11 +61,17 @@
       "battery_voltage": {
         "name": "Battery voltage"
       },
+      "city": {
+        "name": "City"
+      },
       "last_position_update": {
         "name": "Last position update"
       },
       "mileage": {
         "name": "Mileage"
+      },
+      "trip_start": {
+        "name": "Trip start"
       }
     }
   },
@@ -103,12 +109,12 @@
         "title": "Vehicle settings",
         "description": "Every battery voltage reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.**",
         "data": {
-          "show_address": "Show address",
+          "show_address": "Show address and city",
           "enabled": "Read battery voltage periodically",
           "interval": "Interval"
         },
         "data_description": {
-          "show_address": "Adds a sensor with the street and city of the vehicle, which Home Assistant keeps in its history. Turning this off removes the sensor.",
+          "show_address": "Adds sensors with the address and the city of the vehicle, which Home Assistant keeps in its history. Turning this off removes both sensors.",
           "enabled": "When this is off, the voltage is only read when you press the button of the vehicle.",
           "interval": "Time between readings, from 1 minute to 24 hours (1440 minutes)."
         }
