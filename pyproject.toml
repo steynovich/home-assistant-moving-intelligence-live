@@ -1,0 +1,53 @@
+[project]
+name = "home-assistant-moving-intelligence-live"
+version = "0.1.0"
+description = "Live vehicle locations from Moving Intelligence in Home Assistant"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14.2"
+
+[dependency-groups]
+dev = [
+  "mypy>=2.5",
+  "pytest-homeassistant[bluetooth]==2026.12.3",
+  "pytest-cov>=7.1",
+  "pytest-timeout>=2.4",
+  "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+timeout = 15
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["custom_components/moving_intelligence_live"]
+
+[tool.mypy]
+python_version = "3.14"
+files = ["custom_components/moving_intelligence_live"]
+strict = true
+follow_imports = "silent"
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "D", "E", "F", "G", "I", "PL", "RUF", "SIM", "UP", "W"]
+ignore = ["D203", "D213", "E501", "PLR0913", "PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC110", "PLR0911", "PLR0917"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-sort-within-sections = true
+known-first-party = ["custom_components", "homeassistant"]

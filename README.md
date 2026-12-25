@@ -1,0 +1,129 @@
+# Moving Intelligence Live for Home Assistant
+
+Shows the live location of vehicles with a [Moving Intelligence](https://movingintelligence.com)
+tracker in Home Assistant. Locations are pushed by the server while you drive,
+so there is no polling delay.
+
+> [!IMPORTANT]
+> This is an unofficial integration. It is not made or supported by Moving
+> Intelligence, and it uses the undocumented API of their web app. A change on
+> their side can break it at any time.
+
+## What you get
+
+One device per vehicle, named after its brand, model and Moving Intelligence
+ID, for example "Volvo XC40 (1234821)".
+
+| Entity | Updated | Notes |
+| --- | --- | --- |
+| Device tracker | Live | The location of the vehicle |
+| Speed | Live | |
+| Engine | Live | On or off |
+| Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
+| Mileage | Every hour | Only if your subscription and permissions allow it |
+| Battery voltage | At your own interval | Off by default, see [Options](#options) |
+
+Vehicles that are added to or removed from your account are added to or removed
+from Home Assistant within an hour.
+
+## Installation
+
+You need Home Assistant 2026.12 or newer, and the email address and password
+you use for the [Moving Intelligence web app](https://app.movingintelligence.com).
+
+1. In HACS, open the menu, choose **Custom repositories**, and add
+   `https://github.com/steynovich/home-assistant-moving-intelligence-live` as an
+   **Integration**.
+2. Download **Moving Intelligence Live** and restart Home Assistant.
+3. Go to **Settings > Devices & services > Add integration** and choose
+   **Moving Intelligence Live**.
+4. Enter your login details:
+
+| Field | Description |
+| --- | --- |
+| Email | The email address of your Moving Intelligence account |
+| Password | The password of your Moving Intelligence account |
+
+Home Assistant stores the password unencrypted, like it does for other
+integrations, so it can log in again when the session expires (after about 30
+days). If you change your password, Home Assistant asks for the new one.
+
+## Options
+
+Choose **Configure** on the integration, then pick a vehicle. Every vehicle has
+its own settings:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| Read battery voltage | Off | Adds a battery voltage sensor. Turning it off removes the sensor |
+| Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
+
+> [!WARNING]
+> A voltage reading may contact the tracker in the vehicle. A short interval can
+> drain the battery of a parked vehicle.
+
+The voltage is also read when Home Assistant starts and when the options change.
+
+## Actions, triggers and conditions
+
+The integration does not add its own actions, triggers or conditions. You can
+use its entities in automations, for example to get a message when a vehicle
+leaves home:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: device_tracker.volvo_xc40_1234821
+    from: "home"
+actions:
+  - action: notify.notify
+    data:
+      message: "The car left home."
+```
+
+## Privacy
+
+The licence plate, chassis number and street address are not stored in Home
+Assistant. Coordinates are, because a device tracker needs them: Home Assistant
+keeps them in its history. To prevent that, exclude the device tracker from the
+[recorder](https://www.home-assistant.io/integrations/recorder/).
+
+## Troubleshooting
+
+- **Entities are unavailable.** Live entities become unavailable when the
+  connection is lost for more than a minute, and return by themselves. A vehicle
+  that has never reported a position stays unavailable.
+- **No mileage sensor.** The server does not allow reading the mileage of this
+  vehicle with your account. If that changes, the sensor appears within an hour.
+- **Battery voltage is unavailable.** The tracker may be offline or not support
+  it. Home Assistant tries again after the interval you chose.
+- **"Temporarily blocked logins".** There were too many failed logins. Wait at
+  least 15 minutes.
+
+When you report a problem, please add the diagnostics: open the integration,
+choose the menu next to the account, and then **Download diagnostics**. The part
+that comes from this integration contains no login details, locations, vehicle
+IDs or personal details. Home Assistant adds general information about your
+installation, such as its version and your custom integrations.
+
+## Known limitations
+
+- If two of your accounts share a vehicle, only one of them can add it to the
+  same Home Assistant.
+
+## Removal
+
+1. Go to **Settings > Devices & services > Moving Intelligence Live**.
+2. Choose **Delete** in the menu next to the account.
+3. Remove the download in HACS and restart Home Assistant.
+
+## Development
+
+```shell
+uv sync
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run pytest -n auto --cov
+```
+
+The tests run against a fake server; they never contact Moving Intelligence.

@@ -1,0 +1,487 @@
+"""Tests for setup, refreshing, live data and diagnostics."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+import json
+import logging
+from typing import Any
+
+from freezegun.api import FrozenDateTimeFactory
+import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.moving_intelligence_live.api import stream
+from custom_components.moving_intelligence_live.const import DOMAIN
+from custom_components.moving_intelligence_live.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+
+from .conftest import Until
+from .fake_server import (
+    EMAIL,
+    PASSWORD,
+    PRIVATE,
+    UNNAMED,
+    VOLVO,
+    FakeServer,
+    error,
+    make_position,
+)
+
+LOGIN = "account/logindtowithlanguage"
+CONTEXT = "account/get-context"
+CAR = "volvo_xc40_1234821"
+TRACKER = f"device_tracker.{CAR}"
+MILEAGE = f"sensor.{CAR}_mileage"
+VOLTAGE = f"sensor.{CAR}_battery_voltage"
+
+
+def state(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return the state of an entity, or None if it does not exist."""
+    found = hass.states.get(entity_id)
+    return found.state if found else None
+
+
+async def refresh(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Do the hourly refresh now."""
+    await entry.runtime_data.vehicles.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    """All entities show the data of the server."""
+    tracker = hass.states.get(TRACKER)
+    assert tracker.state == "not_home"
+    assert tracker.attributes["latitude"] == 52.123456
+    assert tracker.attributes["longitude"] == 4.654321
+    assert state(hass, f"sensor.{CAR}_speed") == "87"
+    assert state(hass, f"binary_sensor.{CAR}_engine") == "on"
+    assert (
+        state(hass, f"sensor.{CAR}_last_position_update")
+        == dt_util.utc_from_timestamp(1798200000).isoformat()
+    )
+    assert float(state(hass, MILEAGE)) == 45678.9
+    # Off by default, and not permitted for the other vehicle.
+    assert state(hass, VOLTAGE) is None
+    assert state(hass, "sensor.vehicle_1234822_mileage") is None
+    # No position yet.
+    assert state(hass, "device_tracker.vehicle_1234822") == STATE_UNAVAILABLE
+
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), loaded.entry_id)
+    assert {device.name for device in devices} == {
+        "Volvo XC40 (1234821)",
+        "Vehicle (1234822)",
+    }
+
+
+async def test_unload_and_reload(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """Unloading closes the websocket; a reload connects again."""
+    positions = loaded.runtime_data.positions
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert loaded.state is ConfigEntryState.NOT_LOADED
+    await until(lambda: server.sockets[-1].closed)
+    # Closing the websocket is not an outage: no timer may be left behind.
+    assert positions._cancel_grace_period is None
+    assert state(hass, TRACKER) == STATE_UNAVAILABLE
+
+    assert await hass.config_entries.async_setup(loaded.entry_id)
+    await until(lambda: state(hass, TRACKER) == "not_home")
+
+
+async def test_setup_wrong_password(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry
+) -> None:
+    """A wrong password starts reauth, after a single login."""
+    server.password = "changed"
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert [
+        flow["context"]["source"] for flow in hass.config_entries.flow.async_progress()
+    ] == [SOURCE_REAUTH]
+    assert server.calls[LOGIN] == 1
+
+
+async def test_setup_locked_out(
+    hass: HomeAssistant,
+    server: FakeServer,
+    entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A lockout is retried after 15 minutes, and does not start reauth."""
+    server.overrides[LOGIN] = error(5003)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert not hass.config_entries.flow.async_progress()
+
+    freezer.tick(timedelta(minutes=14))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert server.calls[LOGIN] == 1
+
+
+async def test_setup_server_down(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry
+) -> None:
+    """An outage is retried later."""
+    server.overrides[CONTEXT] = error(9999)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_expired_token(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """A rejected token leads to one login and a new websocket."""
+    server.tokens.clear()
+    await refresh(hass, loaded)
+    assert server.calls[LOGIN] == 2
+    await until(lambda: server.calls["websocket"] == 2)
+    await until(lambda: loaded.runtime_data.positions.stream.connected)
+    assert state(hass, TRACKER) == "not_home"
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_password_changed_while_running(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry
+) -> None:
+    """The refresh starts reauth once, and never retries the password."""
+    server.tokens.clear()
+    server.password = "changed"
+    await refresh(hass, loaded)
+    await refresh(hass, loaded)
+    assert server.calls[LOGIN] == 2
+    assert len(hass.config_entries.flow.async_progress()) == 1
+
+
+async def test_password_changed_during_reconnect(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """The websocket starts reauth too."""
+    server.tokens.clear()
+    server.password = "changed"
+    await server.drop()
+    await until(hass.config_entries.flow.async_progress)
+    assert server.calls[LOGIN] == 2
+
+
+async def test_vehicle_added_and_removed(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry
+) -> None:
+    """Vehicles follow the account, but an empty list is ignored."""
+    vehicles = server.vehicles
+    server.vehicles = [vehicles[0], {"id": 5, "brand": "Kia"}]
+    server.mileage[5] = {"mileage": 1000}
+    await refresh(hass, loaded)
+    assert state(hass, "sensor.kia_5_mileage") is not None
+    assert state(hass, "device_tracker.vehicle_1234822") is None
+
+    server.vehicles = []
+    await refresh(hass, loaded)
+    assert state(hass, "sensor.kia_5_mileage") is not None
+
+    # A vehicle that returns is added again.
+    server.vehicles = vehicles
+    await refresh(hass, loaded)
+    assert state(hass, "device_tracker.vehicle_1234822") is not None
+    assert state(hass, "sensor.kia_5_mileage") is None
+
+
+async def test_mileage_errors(
+    hass: HomeAssistant,
+    server: FakeServer,
+    loaded: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Mileage can fail, come and go without affecting other entities."""
+    server.mileage[VOLVO] = error(3000)
+    server.mileage[UNNAMED] = {"mileage": 5000}
+    await refresh(hass, loaded)
+    assert state(hass, MILEAGE) == STATE_UNAVAILABLE
+    assert state(hass, TRACKER) == "not_home"
+    assert state(hass, "sensor.vehicle_1234822_mileage") is not None
+
+    server.mileage[VOLVO] = error(5000)
+    await refresh(hass, loaded)
+    assert state(hass, MILEAGE) == STATE_UNAVAILABLE
+
+    server.mileage[VOLVO] = {"mileage": 46000000}
+    await refresh(hass, loaded)
+    assert float(state(hass, MILEAGE)) == 46000
+    assert "does not generate unique IDs" not in caplog.text
+
+    server.mileage[VOLVO] = None
+    await refresh(hass, loaded)
+    assert state(hass, MILEAGE) == STATE_UNAVAILABLE
+
+
+async def test_rejected_during_mileage(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry
+) -> None:
+    """A password that is rejected halfway is not mistaken for a mileage error."""
+    server.mileage[VOLVO] = error(5001)
+    server.password = "changed"
+    await refresh(hass, loaded)
+    assert len(hass.config_entries.flow.async_progress()) == 1
+
+
+async def test_live_updates(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """New positions are shown; unusable messages are ignored."""
+    speed = f"sensor.{CAR}_speed"
+    await server.push(
+        make_position(speed=1, date=1798100000),  # older
+        make_position(speed=2, latitude=None),
+        make_position(speed=3, latitude="x"),
+        make_position(speed=4, errorCode=3000),
+        {"message": "OK", "error": None, "errorCode": None},
+        "not json",
+        make_position(speed=0, engineOn=False, date=1798200060),
+    )
+    await until(lambda: state(hass, speed) != "87")
+    assert state(hass, speed) == "0"
+    assert state(hass, f"binary_sensor.{CAR}_engine") == "off"
+
+    await server.push(make_position(speed=None, engineOn=None, date=None))
+    await until(lambda: state(hass, speed) == "unknown")
+    assert state(hass, f"sensor.{CAR}_last_position_update") == "unknown"
+
+
+async def test_update_entity_action(
+    hass: HomeAssistant, loaded: MockConfigEntry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Asking for an update of a live entity is harmless."""
+    await async_setup_component(hass, "homeassistant", {})
+    await hass.services.async_call(
+        "homeassistant", "update_entity", {"entity_id": TRACKER}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert state(hass, TRACKER) == "not_home"
+    assert "Unexpected error" not in caplog.text
+
+
+async def test_short_interruption(
+    hass: HomeAssistant,
+    server: FakeServer,
+    loaded: MockConfigEntry,
+    until: Until,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A quick reconnect is not visible."""
+    await server.drop()
+    await until(lambda: len(server.sockets) == 2)
+    await until(lambda: loaded.runtime_data.positions.stream.connected)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    await hass.async_block_till_done()
+    assert state(hass, TRACKER) == "not_home"
+    assert "Live connection lost" not in caplog.text
+
+
+@pytest.mark.parametrize("mode", ["refuse", "close", "garbage", "surprise", "error"])
+async def test_outage(
+    hass: HomeAssistant,
+    server: FakeServer,
+    loaded: MockConfigEntry,
+    until: Until,
+    caplog: pytest.LogCaptureFixture,
+    mode: str,
+) -> None:
+    """Live entities become unavailable after a minute; logged only once."""
+    caplog.set_level(logging.INFO)
+    server.socket_mode = mode
+    await server.drop()
+    await until(lambda: server.calls["websocket"] >= 3)
+    assert state(hass, TRACKER) == "not_home"
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    await hass.async_block_till_done()
+    assert state(hass, TRACKER) == STATE_UNAVAILABLE
+    assert state(hass, MILEAGE) != STATE_UNAVAILABLE
+
+    attempts = server.calls["websocket"]
+    await until(lambda: server.calls["websocket"] >= attempts + 3)
+    assert caplog.text.count("Live connection lost") == 1
+
+    server.socket_mode = "normal"
+    await until(lambda: state(hass, TRACKER) == "not_home")
+    assert caplog.text.count("Live connection restored") == 1
+
+
+async def test_silent_connection(
+    hass: HomeAssistant,
+    server: FakeServer,
+    loaded: MockConfigEntry,
+    until: Until,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A connection without heartbeats is replaced; ours are sent."""
+    monkeypatch.setattr(stream, "SILENCE_TIMEOUT", 0.1)
+    monkeypatch.setattr(stream, "HEARTBEAT_INTERVAL", 0.01)
+    monkeypatch.setattr(stream, "STABLE_AFTER", 0.05)
+    await server.drop()
+    await until(lambda: len(server.sockets) >= 3)
+    assert "HEARTBEAT" in server.received
+
+
+async def _setup_voltage(
+    hass: HomeAssistant, entry: MockConfigEntry, interval: int = 1
+) -> None:
+    """Set up with voltage turned on for the Volvo."""
+    hass.config_entries.async_update_entry(
+        entry,
+        options={"voltage": {str(VOLVO): {"enabled": True, "interval": interval}}},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+
+async def test_voltage(
+    hass: HomeAssistant,
+    server: FakeServer,
+    entry: MockConfigEntry,
+    until: Until,
+) -> None:
+    """Voltage is read at its interval, and failures stay contained."""
+    path = f"entity/getbatteryvoltage/{VOLVO}"
+    await _setup_voltage(hass, entry, interval=5)
+    await until(lambda: state(hass, VOLTAGE) == "12.63")
+    await until(lambda: state(hass, TRACKER) == "not_home")
+    assert server.calls[path] == 1
+
+    async def advance(minutes: int) -> None:
+        async_fire_time_changed(
+            hass, dt_util.utcnow() + timedelta(minutes=minutes, seconds=2)
+        )
+        await hass.async_block_till_done()
+        # The time jump also ends the websocket because of its silence timeout.
+        await until(lambda: entry.runtime_data.positions.stream.connected)
+
+    server.voltage[VOLVO] = error(3000)
+    await advance(4)
+    assert server.calls[path] == 1
+    await advance(5)
+    await until(lambda: state(hass, VOLTAGE) == STATE_UNAVAILABLE)
+    assert state(hass, TRACKER) == "not_home"
+    assert state(hass, MILEAGE) != STATE_UNAVAILABLE
+
+    server.voltage[VOLVO] = 12.1
+    await advance(5)
+    await until(lambda: state(hass, VOLTAGE) == "12.1")
+
+    server.voltage[VOLVO] = None
+    await advance(5)
+    await until(lambda: state(hass, VOLTAGE) == STATE_UNAVAILABLE)
+    # Never read for a vehicle where it is off.
+    assert not server.calls[f"entity/getbatteryvoltage/{UNNAMED}"]
+
+
+async def test_voltage_wrong_password(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry, until: Until
+) -> None:
+    """A rejected password during a voltage reading starts reauth."""
+    server.voltage[VOLVO] = error(5001)
+    await _setup_voltage(hass, entry)
+    await until(lambda: server.calls[LOGIN] >= 2)
+    server.tokens.clear()
+    server.password = "changed"
+    await entry.runtime_data.voltage[VOLVO].async_refresh()
+    assert len(hass.config_entries.flow.async_progress()) == 1
+
+
+async def test_voltage_turned_off(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry, until: Until
+) -> None:
+    """Turning voltage off removes the entity."""
+    await _setup_voltage(hass, entry)
+    await until(lambda: state(hass, VOLTAGE) == "12.63")
+    hass.config_entries.async_update_entry(entry, options={})
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get(VOLTAGE) is None
+    assert state(hass, VOLTAGE) is None
+
+
+async def test_diagnostics(
+    hass: HomeAssistant,
+    server: FakeServer,
+    entry: MockConfigEntry,
+    until: Until,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Diagnostics are useful, and contain nothing personal."""
+    caplog.set_level(logging.DEBUG)
+    await _setup_voltage(hass, entry)
+    await until(lambda: state(hass, VOLTAGE) == "12.63")
+    await until(lambda: state(hass, TRACKER) == "not_home")
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    car = result["vehicles"]["vehicle_1"]
+    assert car["brand"] == "Volvo"
+    assert car["voltage_enabled"] is True
+    assert car["entities_available"]["location"] is True
+    assert result["vehicles"]["vehicle_2"]["last_mileage_error"] == 5000
+    assert result["vehicles"]["vehicle_2"]["position_age_seconds"] is None
+    assert result["websocket"]["connected"] is True
+    assert result["websocket"]["reconnects"] == 0
+    shapes = result["response_shapes"]
+    assert shapes["battery_voltage"] == "float"
+    assert shapes["websocket_position"]["location"] == {"road": "str", "city": "str"}
+    assert shapes["context"]["contractorDTO"] == {"iban": "str", "<masked>": "int"}
+
+    private: list[Any] = [
+        *PRIVATE.values(),
+        *server.tokens,
+        "NL-99-XX",
+        EMAIL,
+        PASSWORD,
+        "52123456",
+        "52.123456",
+        "4.654321",
+    ]
+    text = json.dumps(result)
+    for value in [*private, str(VOLVO), str(UNNAMED)]:
+        assert value not in text, value
+
+    # The same goes for our own log messages and everything stored in HA.
+    logs = "\n".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+    )
+    for value in private:
+        assert value not in logs, value
+    registries = str(
+        dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    )
+    states = str(
+        [(item.state, dict(item.attributes)) for item in hass.states.async_all()]
+    )
+    for value in PRIVATE.values():
+        assert value not in registries + states, value
+
+
+async def test_diagnostics_offline(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry
+) -> None:
+    """Diagnostics also work without a connection or token expiry."""
+    server.socket_mode = "refuse"
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entry.runtime_data.client.token_expires = None
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["websocket"] == {
+        "connected": False,
+        "reconnects": 0,
+        "last_message": None,
+    }
+    assert result["token_expires"] is None

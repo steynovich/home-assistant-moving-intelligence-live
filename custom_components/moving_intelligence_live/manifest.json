@@ -1,0 +1,14 @@
+{
+  "domain": "moving_intelligence_live",
+  "name": "Moving Intelligence Live",
+  "categories": ["presence_location.trackers", "vehicles_transport.cars_evs"],
+  "codeowners": ["@steynovich"],
+  "config_flow": true,
+  "connectivity": ["cloud"],
+  "documentation": "https://github.com/steynovich/home-assistant-moving-intelligence-live",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/steynovich/home-assistant-moving-intelligence-live/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

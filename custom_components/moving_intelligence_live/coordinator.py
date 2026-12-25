@@ -1,0 +1,300 @@
+"""Coordinators for the Moving Intelligence Live integration."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import logging
+from typing import Any, override
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .api import (
+    ApiError,
+    InvalidCredentialsError,
+    MovingIntelligenceClient,
+    MovingIntelligenceError,
+    Position,
+    PositionStream,
+    TooManyAttemptsError,
+    Vehicle,
+)
+from .api.client import LOGIN_LOCKOUT
+from .api.errors import NO_PERMISSION
+from .const import (
+    CONF_ENABLED,
+    CONF_INTERVAL,
+    CONF_VOLTAGE,
+    CONNECTION_GRACE_PERIOD,
+    DEFAULT_VOLTAGE_INTERVAL,
+    DOMAIN,
+    VEHICLE_UPDATE_INTERVAL,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class RuntimeData:
+    """Runtime data of a config entry."""
+
+    client: MovingIntelligenceClient
+    vehicles: VehicleCoordinator
+    positions: PositionCoordinator
+    voltage: dict[int, VoltageCoordinator] = field(default_factory=dict)
+
+
+type MovingIntelligenceConfigEntry = ConfigEntry[RuntimeData]
+
+
+@dataclass(frozen=True)
+class AccountData:
+    """The vehicles in the account."""
+
+    vehicles: dict[int, Vehicle]
+    # Kilometres. Vehicles without permission to read the mileage are left out;
+    # None means that reading it failed this time.
+    mileage: dict[int, float | None]
+
+
+def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
+    """Return the voltage settings of a vehicle, with defaults filled in."""
+    return {
+        CONF_ENABLED: False,
+        CONF_INTERVAL: DEFAULT_VOLTAGE_INTERVAL,
+        **entry.options.get(CONF_VOLTAGE, {}).get(str(vehicle_id), {}),
+    }
+
+
+def _translated(err: MovingIntelligenceError) -> ConfigEntryAuthFailed | UpdateFailed:
+    """Convert a client error to the exception a coordinator should raise."""
+    if isinstance(err, InvalidCredentialsError):
+        return ConfigEntryAuthFailed(
+            translation_domain=DOMAIN, translation_key="invalid_auth"
+        )
+    if isinstance(err, TooManyAttemptsError):
+        return UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="too_many_attempts",
+            retry_after=LOGIN_LOCKOUT.total_seconds(),
+        )
+    return UpdateFailed(
+        translation_domain=DOMAIN,
+        translation_key="update_failed",
+        translation_placeholders={"error": str(err)},
+    )
+
+
+class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
+    """Refresh the vehicle list and mileage every hour."""
+
+    config_entry: MovingIntelligenceConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: MovingIntelligenceConfigEntry,
+        client: MovingIntelligenceClient,
+    ) -> None:
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name="vehicle",
+            update_interval=VEHICLE_UPDATE_INTERVAL,
+        )
+        self.client = client
+        # Last error code per vehicle, for diagnostics.
+        self.mileage_errors: dict[int, int | None] = {}
+
+    @override
+    async def _async_update_data(self) -> AccountData:
+        """Fetch the vehicles and their mileage."""
+        try:
+            vehicles = await self.client.get_vehicles()
+            if not vehicles and self.data:
+                # More likely a glitch than an account that lost every vehicle.
+                _LOGGER.debug("Empty vehicle list ignored")
+                vehicles = self.data.vehicles
+            readings = await asyncio.gather(
+                *(self._async_get_mileage(vehicle_id) for vehicle_id in vehicles)
+            )
+        except MovingIntelligenceError as err:
+            raise _translated(err) from err
+        return AccountData(
+            vehicles=vehicles,
+            mileage={
+                vehicle_id: mileage
+                for vehicle_id, (supported, mileage) in zip(
+                    vehicles, readings, strict=True
+                )
+                if supported
+            },
+        )
+
+    async def _async_get_mileage(self, vehicle_id: int) -> tuple[bool, float | None]:
+        """Return whether the mileage can be read, and its value."""
+        try:
+            mileage = await self.client.get_mileage(vehicle_id)
+        except InvalidCredentialsError, TooManyAttemptsError:
+            raise
+        except MovingIntelligenceError as err:
+            self.mileage_errors[vehicle_id] = err.code
+            if isinstance(err, ApiError) and err.code == NO_PERMISSION:
+                return False, None
+            _LOGGER.debug("Reading a mileage failed: %s", err)
+            return True, None
+        self.mileage_errors.pop(vehicle_id, None)
+        return True, mileage
+
+
+class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
+    """Hold the latest positions, pushed by the websocket."""
+
+    config_entry: MovingIntelligenceConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: MovingIntelligenceConfigEntry,
+        client: MovingIntelligenceClient,
+    ) -> None:
+        """Initialize the coordinator."""
+        super().__init__(hass, _LOGGER, config_entry=entry, name="position")
+        self.data = {}
+        # Whether live entities are available; stays True in the grace period.
+        self.live = False
+        self.stream = PositionStream(
+            client, self._async_handle_position, self._async_handle_connection
+        )
+        self._outage_logged = False
+        self._stopped = False
+        self._cancel_grace_period: CALLBACK_TYPE | None = None
+
+    @override
+    async def _async_update_data(self) -> dict[int, Position]:
+        """Keep the positions; only used by the update_entity action."""
+        return self.data
+
+    @callback
+    def async_start(self) -> None:
+        """Connect in the background until the config entry unloads."""
+        self._start_grace_period()
+        self.config_entry.async_on_unload(self._async_stop)
+        self.config_entry.async_create_background_task(
+            self.hass, self._async_run(), f"{DOMAIN}_websocket"
+        )
+
+    @callback
+    def _async_stop(self) -> None:
+        """Stop the timer; the websocket closes after this and must not restart it."""
+        self._stopped = True
+        self._stop_grace_period()
+
+    async def _async_run(self) -> None:
+        """Run the stream, and ask for a new password when it is rejected."""
+        try:
+            await self.stream.run()
+        except InvalidCredentialsError:
+            self.config_entry.async_start_reauth(self.hass)
+
+    @callback
+    def _async_handle_position(self, position: Position) -> None:
+        """Store a position, unless a newer one is already known."""
+        known = self.data.get(position.vehicle_id)
+        if (
+            known
+            and known.timestamp
+            and position.timestamp
+            and position.timestamp < known.timestamp
+        ):
+            return
+        self.data[position.vehicle_id] = position
+        self.async_update_listeners()
+
+    @callback
+    def _async_handle_connection(self, connected: bool) -> None:
+        """Handle a connection that was made or lost."""
+        if not connected:
+            self._start_grace_period()
+            return
+        self._stop_grace_period()
+        if self._outage_logged:
+            _LOGGER.info("Live connection restored")
+            self._outage_logged = False
+        self.live = True
+        self.async_update_listeners()
+
+    @callback
+    def _start_grace_period(self) -> None:
+        """Make live entities unavailable if the connection stays away."""
+        if self._stopped or self._outage_logged or self._cancel_grace_period:
+            return
+        self._cancel_grace_period = async_call_later(
+            self.hass,
+            CONNECTION_GRACE_PERIOD,
+            HassJob(self._async_connection_lost, cancel_on_shutdown=True),
+        )
+
+    @callback
+    def _stop_grace_period(self) -> None:
+        """Cancel the timer."""
+        if self._cancel_grace_period:
+            self._cancel_grace_period()
+            self._cancel_grace_period = None
+
+    @callback
+    def _async_connection_lost(self, _now: datetime) -> None:
+        """Mark live entities unavailable; logged once per outage."""
+        self._cancel_grace_period = None
+        self._outage_logged = True
+        self.live = False
+        _LOGGER.warning("Live connection lost, trying to reconnect")
+        self.async_update_listeners()
+
+
+class VoltageCoordinator(DataUpdateCoordinator[float | None]):
+    """Read the battery voltage of one vehicle at its own interval."""
+
+    config_entry: MovingIntelligenceConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: MovingIntelligenceConfigEntry,
+        client: MovingIntelligenceClient,
+        vehicle_id: int,
+    ) -> None:
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name="battery voltage",
+            update_interval=timedelta(
+                minutes=voltage_options(entry, vehicle_id)[CONF_INTERVAL]
+            ),
+        )
+        self.client = client
+        self.vehicle_id = vehicle_id
+        self.error_code: int | None = None
+
+    @override
+    async def _async_update_data(self) -> float | None:
+        """Fetch the voltage; a failure only affects this sensor."""
+        try:
+            voltage = await self.client.get_battery_voltage(self.vehicle_id)
+        except MovingIntelligenceError as err:
+            self.error_code = err.code
+            error = _translated(err)
+            if isinstance(error, UpdateFailed):
+                error.retry_after = None  # always wait for the next interval
+            raise error from err
+        self.error_code = None
+        return voltage

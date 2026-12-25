@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "engine": { "default": "mdi:engine-off", "state": { "on": "mdi:engine" } }
+    },
+    "device_tracker": {
+      "vehicle": { "default": "mdi:car" }
+    },
+    "sensor": {
+      "battery_voltage": { "default": "mdi:car-battery" },
+      "last_position_update": { "default": "mdi:map-marker-check" },
+      "mileage": { "default": "mdi:counter" }
+    }
+  }
+}
