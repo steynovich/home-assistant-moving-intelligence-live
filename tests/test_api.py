@@ -228,18 +228,26 @@ def test_address_not_in_repr() -> None:
     assert position.address not in repr(position)
 
 
+def _point(date: int | None, direction: int | None, speed: int = 50) -> dict[str, Any]:
+    """Return a point of a trip."""
+    return {"date": date, "direction": direction, "speed": speed}
+
+
 @pytest.mark.parametrize(
     ("points", "expected"),
     [
-        ([{"direction": 360, "date": 5}], 0),
-        ([{"direction": 10, "date": 5}, {"direction": 20, "date": 9}], 20),
-        ([{"direction": 400, "date": 5}], None),
-        ([{"direction": None, "date": 5}], None),
-        ([{"direction": 10}, "text"], None),
+        ([_point(5, 360)], 0),
+        ([_point(5, 10), _point(9, 20)], 20),
+        # Standing still: the 0 is not a direction.
+        ([_point(5, 176), _point(9, 0, speed=0)], 176),
+        ([_point(5, 0, speed=0)], None),
+        ([_point(5, 400)], None),
+        ([_point(5, None)], None),
+        ([_point(None, 10), "text"], None),
         ([], None),
         (None, None),
     ],
 )
 def test_heading(points: Any, expected: int | None) -> None:
-    """The heading is that of the newest point, if it is usable."""
+    """The heading is that of the newest point where the vehicle was moving."""
     assert Position.from_api(make_position(routePoints=points)).heading == expected

@@ -125,13 +125,21 @@ def shape(value: Any, depth: int = 0) -> Any:
 
 
 def _heading(points: Any) -> int | None:
-    """Return the direction of the newest point, in degrees clockwise from north."""
+    """Return the last driven direction, in degrees clockwise from north.
+
+    Points where the vehicle stands still are skipped: their direction is 0,
+    which would look like north.
+    """
     if not isinstance(points, list):
         return None
-    dated = [point for point in points if isinstance(point, dict) and point.get("date")]
-    if not dated:
+    driven = [
+        point
+        for point in points
+        if isinstance(point, dict) and point.get("date") and point.get("speed")
+    ]
+    if not driven:
         return None
-    direction = max(dated, key=lambda point: point["date"]).get("direction")
+    direction = max(driven, key=lambda point: point["date"]).get("direction")
     if not isinstance(direction, int) or not 0 <= direction <= 360:
         return None
     return direction % 360

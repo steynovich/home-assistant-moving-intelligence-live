@@ -18,7 +18,7 @@ ID, for example "Volvo XC40 (1234821)".
 | --- | --- | --- |
 | Device tracker | Live | The location of the vehicle |
 | Speed | Live | |
-| Heading | Live | Compass direction in degrees: 0 is north, 90 is east |
+| Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still |
 | Engine | Live | On or off |
 | Address | Live | Road, house number if known, and city. On by default, see [Options](#options) |
 | City | Live | Shown and hidden together with the address |
