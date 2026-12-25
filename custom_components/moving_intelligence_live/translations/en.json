@@ -64,11 +64,17 @@
       "city": {
         "name": "City"
       },
+      "heading": {
+        "name": "Heading"
+      },
       "last_position_update": {
         "name": "Last position update"
       },
       "mileage": {
         "name": "Mileage"
+      },
+      "trip_end": {
+        "name": "Trip end"
       },
       "trip_start": {
         "name": "Trip start"

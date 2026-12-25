@@ -226,3 +226,20 @@ def test_address_not_in_repr() -> None:
     position = Position.from_api(make_position())
     assert position.address
     assert position.address not in repr(position)
+
+
+@pytest.mark.parametrize(
+    ("points", "expected"),
+    [
+        ([{"direction": 360, "date": 5}], 0),
+        ([{"direction": 10, "date": 5}, {"direction": 20, "date": 9}], 20),
+        ([{"direction": 400, "date": 5}], None),
+        ([{"direction": None, "date": 5}], None),
+        ([{"direction": 10}, "text"], None),
+        ([], None),
+        (None, None),
+    ],
+)
+def test_heading(points: Any, expected: int | None) -> None:
+    """The heading is that of the newest point, if it is usable."""
+    assert Position.from_api(make_position(routePoints=points)).heading == expected

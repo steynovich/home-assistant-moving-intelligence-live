@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    DEGREE,
     MAX_LENGTH_STATE_STATE,
     EntityCategory,
     UnitOfElectricPotential,
@@ -61,6 +62,13 @@ LIVE_SENSORS = (
         value_fn=lambda position: position.speed,
     ),
     LiveSensorDescription(
+        key="heading",
+        translation_key="heading",
+        state_class=SensorStateClass.MEASUREMENT_ANGLE,
+        native_unit_of_measurement=DEGREE,
+        value_fn=lambda position: position.heading,
+    ),
+    LiveSensorDescription(
         key=KEY_ADDRESS,
         translation_key=KEY_ADDRESS,
         value_fn=lambda position: (
@@ -79,6 +87,12 @@ LIVE_SENSORS = (
         translation_key="trip_start",
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda position: position.trip_start,
+    ),
+    LiveSensorDescription(
+        key="trip_end",
+        translation_key="trip_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda position: position.trip_end,
     ),
     LiveSensorDescription(
         key="last_position_update",

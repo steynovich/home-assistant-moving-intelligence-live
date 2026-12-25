@@ -74,6 +74,9 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert tracker.attributes["longitude"] == 4.654321
     assert state(hass, f"sensor.{CAR}_speed") == "87"
     assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
+    assert state(hass, f"sensor.{CAR}_heading") == "270"
+    # The engine is on, so the trip has not ended.
+    assert state(hass, f"sensor.{CAR}_trip_end") == STATE_UNKNOWN
     assert state(hass, CITY) == "Hiddentown"
     assert state(hass, TRIP_START) == dt_util.utc_from_timestamp(1798199000).isoformat()
     assert state(hass, f"binary_sensor.{CAR}_engine") == "on"
@@ -265,6 +268,10 @@ async def test_live_updates(
     await until(lambda: state(hass, speed) != "87")
     assert state(hass, speed) == "0"
     assert state(hass, f"binary_sensor.{CAR}_engine") == "off"
+    assert (
+        state(hass, f"sensor.{CAR}_trip_end")
+        == dt_util.utc_from_timestamp(1798200000).isoformat()
+    )
 
     await server.push(make_position(speed=None, engineOn=None, date=None))
     await until(lambda: state(hass, speed) == "unknown")

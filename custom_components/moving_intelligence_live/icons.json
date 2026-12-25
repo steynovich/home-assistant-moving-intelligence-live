@@ -15,8 +15,10 @@
       "address": { "default": "mdi:map-marker" },
       "battery_voltage": { "default": "mdi:car-battery" },
       "city": { "default": "mdi:city" },
+      "heading": { "default": "mdi:compass-outline" },
       "last_position_update": { "default": "mdi:map-marker-check" },
       "mileage": { "default": "mdi:counter" },
+      "trip_end": { "default": "mdi:clock-end" },
       "trip_start": { "default": "mdi:clock-start" }
     }
   }

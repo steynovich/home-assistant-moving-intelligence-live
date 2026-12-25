@@ -56,7 +56,10 @@ class Position:
     speed: int | None
     engine_on: bool | None
     timestamp: datetime | None
+    heading: int | None
     trip_start: datetime | None
+    # Unknown during a trip.
+    trip_end: datetime | None
     # Not in the repr, so they can't end up in a log by accident.
     address: str | None = field(default=None, repr=False)
     city: str | None = field(default=None, repr=False)
@@ -65,14 +68,17 @@ class Position:
     def from_api(cls, data: dict[str, Any]) -> Self:
         """Create a position; the server sends degrees x 1,000,000."""
         location = data.get("location")
+        engine_on = data.get("engineOn")
         return cls(
             vehicle_id=int(data["entityId"]),
             latitude=data["latitude"] / 1_000_000,
             longitude=data["longitude"] / 1_000_000,
             speed=data.get("speed"),
-            engine_on=data.get("engineOn"),
+            engine_on=engine_on,
             timestamp=_time(data.get("date")),
+            heading=_heading(data.get("routePoints")),
             trip_start=_time(data.get("routeStartDate")),
+            trip_end=None if engine_on else _time(data.get("routeEndDate")),
             address=format_address(location),
             city=format_city(location),
         )
@@ -116,6 +122,19 @@ def shape(value: Any, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [shape(value[0], depth + 1)] if value else []
     return type(value).__name__
+
+
+def _heading(points: Any) -> int | None:
+    """Return the direction of the newest point, in degrees clockwise from north."""
+    if not isinstance(points, list):
+        return None
+    dated = [point for point in points if isinstance(point, dict) and point.get("date")]
+    if not dated:
+        return None
+    direction = max(dated, key=lambda point: point["date"]).get("direction")
+    if not isinstance(direction, int) or not 0 <= direction <= 360:
+        return None
+    return direction % 360
 
 
 def _time(value: Any) -> datetime | None:
