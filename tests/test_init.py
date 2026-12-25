@@ -280,6 +280,24 @@ async def test_live_updates(
     assert state(hass, f"sensor.{CAR}_last_position_update") == "unknown"
 
 
+async def test_heading_is_kept(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """The last heading stays when a new trip has no driven points yet."""
+    heading, speed = f"sensor.{CAR}_heading", f"sensor.{CAR}_speed"
+    still = {"speed": 0, "direction": 0, "date": 1798200060}
+    for number, points in enumerate(([still], [], None), start=1):
+        await server.push(
+            make_position(speed=number, routePoints=points, date=1798200060 + number)
+        )
+        await until(lambda number=number: state(hass, speed) == str(number))
+        assert state(hass, heading) == "270"
+
+    driven = {"speed": 30, "direction": 45, "date": 1798200120}
+    await server.push(make_position(routePoints=[driven], date=1798200120))
+    await until(lambda: state(hass, heading) == "45")
+
+
 async def test_address(
     hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
 ) -> None:

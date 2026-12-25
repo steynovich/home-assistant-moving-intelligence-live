@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 import logging
 from typing import Any, override
@@ -284,6 +284,9 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
         ):
             _LOGGER.debug("Ignoring it, a newer position is known")
             return
+        if known and position.heading is None:
+            # A new trip has no direction until the vehicle moves.
+            position = replace(position, heading=known.heading)
         self.data[position.vehicle_id] = position
         self.async_update_listeners()
 
