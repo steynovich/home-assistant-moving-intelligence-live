@@ -23,6 +23,11 @@ ID, for example "Volvo XC40 (1234821)".
 | Mileage | Every hour | Only if your subscription and permissions allow it |
 | Battery voltage | At your own interval | Off by default, see [Options](#options) |
 
+Entity IDs are based on the device name. If you assign the device to an area,
+Home Assistant may put the area first, for example
+`device_tracker.garage_volvo_xc40_1234821`. Check the entity IDs of your vehicle
+before you use them in automations.
+
 Vehicles that are added to or removed from your account are added to or removed
 from Home Assistant within an hour.
 
