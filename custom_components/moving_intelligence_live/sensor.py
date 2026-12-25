@@ -29,7 +29,14 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import Position, Vehicle
-from .const import DOMAIN, KEY_ADDRESS, KEY_BATTERY_VOLTAGE, KEY_CITY, KEY_MILEAGE
+from .const import (
+    DOMAIN,
+    KEY_ADDRESS,
+    KEY_BATTERY_VOLTAGE,
+    KEY_CITY,
+    KEY_COUNTRY,
+    KEY_MILEAGE,
+)
 from .coordinator import (
     MovingIntelligenceConfigEntry,
     PositionCoordinator,
@@ -51,7 +58,7 @@ class LiveSensorDescription(SensorEntityDescription):
 
 
 # These sensors exist only if the address is shown.
-ADDRESS_KEYS = (KEY_ADDRESS, KEY_CITY)
+ADDRESS_KEYS = (KEY_ADDRESS, KEY_CITY, KEY_COUNTRY)
 
 LIVE_SENSORS = (
     LiveSensorDescription(
@@ -80,6 +87,13 @@ LIVE_SENSORS = (
         translation_key=KEY_CITY,
         value_fn=lambda position: (
             position.city[:MAX_LENGTH_STATE_STATE] if position.city else None
+        ),
+    ),
+    LiveSensorDescription(
+        key=KEY_COUNTRY,
+        translation_key=KEY_COUNTRY,
+        value_fn=lambda position: (
+            position.country[:MAX_LENGTH_STATE_STATE] if position.country else None
         ),
     ),
     LiveSensorDescription(
@@ -143,7 +157,7 @@ async def async_setup_entry(
 def _async_remove_hidden_addresses(
     hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
 ) -> None:
-    """Remove address and city sensors that were turned off in the options."""
+    """Remove address, city and country sensors that were turned off in the options."""
     registry = er.async_get(hass)
     for vehicle_id in entry.runtime_data.vehicles.data.vehicles:
         if show_address(entry, vehicle_id):

@@ -74,7 +74,7 @@ def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
 
 
 def show_address(entry: ConfigEntry, vehicle_id: int) -> bool:
-    """Return whether the vehicle has address and city sensors; on by default."""
+    """Return whether the vehicle shows its address, city and country."""
     shown: bool = entry.options.get(CONF_SHOW_ADDRESS, {}).get(str(vehicle_id), True)
     return shown
 

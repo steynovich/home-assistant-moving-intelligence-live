@@ -63,6 +63,7 @@ class Position:
     # Not in the repr, so they can't end up in a log by accident.
     address: str | None = field(default=None, repr=False)
     city: str | None = field(default=None, repr=False)
+    country: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Self:
@@ -80,15 +81,16 @@ class Position:
             trip_start=_time(data.get("routeStartDate")),
             trip_end=None if engine_on else _time(data.get("routeEndDate")),
             address=format_address(location),
-            city=format_city(location),
+            city=_first_part(location, "city"),
+            country=_first_part(location, "country"),
         )
 
 
-def format_city(location: Any) -> str | None:
-    """Return the city, or None when it is unknown."""
+def _first_part(location: Any, key: str) -> str | None:
+    """Return the city or country, or None when it is unknown."""
     if not isinstance(location, dict):
         return None
-    return next(iter(_parts(location.get("city"))), None)
+    return next(iter(_parts(location.get(key))), None)
 
 
 def format_address(location: Any) -> str | None:
@@ -105,7 +107,10 @@ def format_address(location: Any) -> str | None:
     )
     number = _text(location.get("houseNumber"))
     street = f"{road} {number}" if road and number else road
-    return ", ".join(part for part in (street, format_city(location)) if part) or None
+    return (
+        ", ".join(part for part in (street, _first_part(location, "city")) if part)
+        or None
+    )
 
 
 def shape(value: Any, depth: int = 0) -> Any:
@@ -151,7 +156,7 @@ def _time(value: Any) -> datetime | None:
 
 
 def _parts(value: Any) -> list[str]:
-    """Split a coded road or city, and remove the letters."""
+    """Split a coded road, city or country, and remove the letters."""
     parts = (part.strip() for part in (_text(value) or "").split("|"))
     texts = (part[2:].strip() if part[1:2] == ":" else part for part in parts)
     return [text for text in texts if text and text != "null"]

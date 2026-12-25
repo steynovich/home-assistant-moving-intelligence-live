@@ -50,6 +50,7 @@ MILEAGE = f"sensor.{CAR}_mileage"
 VOLTAGE = f"sensor.{CAR}_battery_voltage"
 ADDRESS = f"sensor.{CAR}_address"
 CITY = f"sensor.{CAR}_city"
+COUNTRY = f"sensor.{CAR}_country"
 TRIP_START = f"sensor.{CAR}_trip_start"
 
 
@@ -78,6 +79,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     # The engine is on, so the trip has not ended.
     assert state(hass, f"sensor.{CAR}_trip_end") == STATE_UNKNOWN
     assert state(hass, CITY) == "Hiddentown"
+    assert state(hass, COUNTRY) == "Hiddenland"
     assert state(hass, TRIP_START) == dt_util.utc_from_timestamp(1798199000).isoformat()
     assert state(hass, f"binary_sensor.{CAR}_engine") == "on"
     assert (
@@ -287,6 +289,7 @@ async def test_address(
     )
     await until(lambda: state(hass, ADDRESS) == STATE_UNKNOWN)
     assert state(hass, CITY) == STATE_UNKNOWN
+    assert state(hass, COUNTRY) == STATE_UNKNOWN
     assert state(hass, TRIP_START) == STATE_UNKNOWN
     assert state(hass, TRACKER) == "not_home"
     await server.push(make_position(location={"road": "x" * 300}, date=1798200002))
@@ -304,6 +307,7 @@ async def test_address_turned_off(
     await until(lambda: state(hass, TRACKER) == "not_home")
     assert er.async_get(hass).async_get(ADDRESS) is None
     assert er.async_get(hass).async_get(CITY) is None
+    assert er.async_get(hass).async_get(COUNTRY) is None
     assert state(hass, ADDRESS) is None
     assert state(hass, CITY) is None
     assert state(hass, "sensor.vehicle_1234822_address") is not None
@@ -620,7 +624,11 @@ async def test_diagnostics(
     assert result["websocket"]["reconnects"] == 0
     shapes = result["response_shapes"]
     assert shapes["battery_voltage"] == "float"
-    assert shapes["websocket_position"]["location"] == {"road": "str", "city": "str"}
+    assert shapes["websocket_position"]["location"] == {
+        "road": "str",
+        "city": "str",
+        "country": "str",
+    }
     assert shapes["context"]["contractorDTO"] == {"iban": "str", "<masked>": "int"}
 
     private: list[Any] = [
@@ -648,13 +656,13 @@ async def test_diagnostics(
     registries = str(
         dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     )
-    # The address and city sensors are the only place for the address.
+    # The address, city and country sensors are the only place for the address.
     assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
     states = str(
         [
             (item.state, dict(item.attributes))
             for item in hass.states.async_all()
-            if item.entity_id not in (ADDRESS, CITY)
+            if item.entity_id not in (ADDRESS, CITY, COUNTRY)
         ]
     )
     for value in PRIVATE.values():
