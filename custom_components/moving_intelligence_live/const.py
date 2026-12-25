@@ -20,3 +20,4 @@ CONNECTION_GRACE_PERIOD = timedelta(seconds=60)
 
 KEY_MILEAGE = "mileage"
 KEY_BATTERY_VOLTAGE = "battery_voltage"
+KEY_READ_BATTERY_VOLTAGE = "read_battery_voltage"

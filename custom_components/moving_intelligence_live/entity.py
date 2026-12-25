@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any, override
 
 from homeassistant.core import callback
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
@@ -22,6 +22,30 @@ from .coordinator import MovingIntelligenceConfigEntry, PositionCoordinator
 def unique_id(vehicle_id: int, key: str) -> str:
     """Return the unique id of an entity."""
     return f"{vehicle_id}_{key}"
+
+
+def account_key(entry: MovingIntelligenceConfigEntry) -> str:
+    """Return the identifier of the account, which can't equal a vehicle id."""
+    return f"account_{entry.unique_id}"
+
+
+def account_device_info(entry: MovingIntelligenceConfigEntry) -> DeviceInfo:
+    """Return the device for everything that is not about one vehicle."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, account_key(entry))},
+        name=f"Moving Intelligence ({entry.unique_id})",
+        entry_type=DeviceEntryType.SERVICE,
+    )
+
+
+def vehicle_device_info(vehicle: Vehicle) -> DeviceInfo:
+    """Return the device of a vehicle."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, str(vehicle.id))},
+        name=vehicle.name,
+        manufacturer=vehicle.brand,
+        model=vehicle.model,
+    )
 
 
 @callback
@@ -65,12 +89,7 @@ class VehicleEntity[CoordinatorT: DataUpdateCoordinator[Any]](
         super().__init__(coordinator)
         self.vehicle_id = vehicle.id
         self._attr_unique_id = unique_id(vehicle.id, key)
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, str(vehicle.id))},
-            name=vehicle.name,
-            manufacturer=vehicle.brand,
-            model=vehicle.model,
-        )
+        self._attr_device_info = vehicle_device_info(vehicle)
 
 
 class LiveEntity(VehicleEntity[PositionCoordinator]):

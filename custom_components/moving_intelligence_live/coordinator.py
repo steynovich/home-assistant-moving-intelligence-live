@@ -10,7 +10,7 @@ from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.dt import utcnow
@@ -91,6 +91,24 @@ def _translated(err: MovingIntelligenceError) -> ConfigEntryAuthFailed | UpdateF
     )
 
 
+def _raise_if_failed(coordinator: DataUpdateCoordinator[Any]) -> None:
+    """Show the user why a refresh they asked for failed."""
+    if coordinator.last_update_success:
+        return
+    err = coordinator.last_exception
+    if isinstance(err, HomeAssistantError) and err.translation_key:
+        raise HomeAssistantError(
+            translation_domain=err.translation_domain,
+            translation_key=err.translation_key,
+            translation_placeholders=err.translation_placeholders,
+        ) from err
+    raise HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="update_failed",
+        translation_placeholders={"error": type(err).__name__},
+    ) from err
+
+
 class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
     """Refresh the vehicle list and mileage every hour."""
 
@@ -149,6 +167,12 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             },
         )
 
+    async def async_refresh_now(self) -> None:
+        """Refresh because the user asked for it; raises when it fails."""
+        _LOGGER.debug("Refreshing the vehicles on request")
+        await self.async_refresh()
+        _raise_if_failed(self)
+
     def log_name(self, vehicle_id: int) -> str:
         """Return "vehicle_1" etc., the same as in the diagnostics."""
         ids = list(self.data.vehicles)
@@ -196,6 +220,7 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
         )
         self._outage_logged = False
         self._stopped = False
+        self._rejected = False
         self._cancel_grace_period: CALLBACK_TYPE | None = None
 
     @override
@@ -223,7 +248,16 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
         try:
             await self.stream.run()
         except InvalidCredentialsError:
+            self._rejected = True
             self.config_entry.async_start_reauth(self.hass)
+
+    async def async_reconnect(self) -> None:
+        """Replace the connection now, or stop waiting for the next attempt."""
+        if self._rejected:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            )
+        await self.stream.async_reconnect()
 
     @callback
     def _async_handle_position(self, position: Position) -> None:
@@ -287,8 +321,21 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
         self.async_update_listeners()
 
 
+@callback
+def async_get_voltage_coordinator(
+    hass: HomeAssistant, entry: MovingIntelligenceConfigEntry, vehicle_id: int
+) -> VoltageCoordinator:
+    """Return the coordinator that the sensor and button of a vehicle share."""
+    data = entry.runtime_data
+    if vehicle_id not in data.voltage:
+        data.voltage[vehicle_id] = VoltageCoordinator(
+            hass, entry, data.client, vehicle_id
+        )
+    return data.voltage[vehicle_id]
+
+
 class VoltageCoordinator(DataUpdateCoordinator[float | None]):
-    """Read the battery voltage of one vehicle at its own interval."""
+    """Read the battery voltage of one vehicle, on request or periodically."""
 
     config_entry: MovingIntelligenceConfigEntry
 
@@ -300,13 +347,16 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
         vehicle_id: int,
     ) -> None:
         """Initialize the coordinator."""
+        options = voltage_options(entry, vehicle_id)
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name="battery voltage",
-            update_interval=timedelta(
-                minutes=voltage_options(entry, vehicle_id)[CONF_INTERVAL]
+            update_interval=(
+                timedelta(minutes=options[CONF_INTERVAL])
+                if options[CONF_ENABLED]
+                else None
             ),
         )
         self.client = client
@@ -329,3 +379,12 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
             raise error from err
         self.error_code = None
         return voltage
+
+    async def async_refresh_now(self) -> None:
+        """Read because the user asked for it; raises when there is no value."""
+        await self.async_refresh()
+        _raise_if_failed(self)
+        if self.data is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="no_voltage"
+            )

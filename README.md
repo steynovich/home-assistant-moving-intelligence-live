@@ -21,7 +21,16 @@ ID, for example "Volvo XC40 (1234821)".
 | Engine | Live | On or off |
 | Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
-| Battery voltage | At your own interval | Off by default, see [Options](#options) |
+| Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
+| Read battery voltage | | Button that reads the battery voltage once |
+
+There is also a device for the account, named "Moving Intelligence" with the
+account ID. It has two buttons that apply to all vehicles:
+
+| Button | What it does |
+| --- | --- |
+| Refresh vehicle information | Gets the list of vehicles and their mileage now, instead of at the next hourly refresh |
+| Reconnect | Replaces the live connection, or retries right away if it is down |
 
 Entity IDs are based on the device name. If you assign the device to an area,
 Home Assistant may put the area first, for example
@@ -60,14 +69,16 @@ its own settings:
 
 | Option | Default | Description |
 | --- | --- | --- |
-| Read battery voltage | Off | Adds a battery voltage sensor. Turning it off removes the sensor |
+| Read battery voltage periodically | Off | When off, the voltage is only read when you press the button |
 | Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
 
 > [!WARNING]
 > A voltage reading may contact the tracker in the vehicle. A short interval can
 > drain the battery of a parked vehicle.
 
-The voltage is also read when Home Assistant starts and when the options change.
+With periodic readings on, the voltage is also read when Home Assistant starts and
+when the options change. With periodic readings off, the last value is not kept
+after a restart.
 
 ## Actions, triggers and conditions
 
@@ -101,7 +112,8 @@ keeps them in its history. To prevent that, exclude the device tracker from the
 - **No mileage sensor.** The server does not allow reading the mileage of this
   vehicle with your account. If that changes, the sensor appears within an hour.
 - **Battery voltage is unavailable.** The tracker may be offline or not support
-  it. Home Assistant tries again after the interval you chose.
+  it. With periodic readings on, Home Assistant tries again after the interval you
+  chose. Otherwise, press the button to try again.
 - **"Temporarily blocked logins".** There were too many failed logins. Wait at
   least 15 minutes.
 

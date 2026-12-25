@@ -43,6 +43,17 @@
         "name": "Engine"
       }
     },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Read battery voltage"
+      },
+      "reconnect": {
+        "name": "Reconnect"
+      },
+      "refresh_vehicles": {
+        "name": "Refresh vehicle information"
+      }
+    },
     "sensor": {
       "battery_voltage": {
         "name": "Battery voltage"
@@ -58,6 +69,9 @@
   "exceptions": {
     "invalid_auth": {
       "message": "Moving Intelligence rejected the email address or password"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence returned no battery voltage for this vehicle"
     },
     "too_many_attempts": {
       "message": "Moving Intelligence has temporarily blocked logins after too many attempts"
@@ -86,11 +100,11 @@
         "title": "Battery voltage",
         "description": "Every reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.**",
         "data": {
-          "enabled": "Read battery voltage",
+          "enabled": "Read battery voltage periodically",
           "interval": "Interval"
         },
         "data_description": {
-          "enabled": "Adds a battery voltage sensor. Turning this off removes the sensor.",
+          "enabled": "When this is off, the voltage is only read when you press the button of the vehicle.",
           "interval": "Time between readings, from 1 minute to 24 hours (1440 minutes)."
         }
       }

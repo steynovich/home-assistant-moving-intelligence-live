@@ -3,6 +3,11 @@
     "binary_sensor": {
       "engine": { "default": "mdi:engine-off", "state": { "on": "mdi:engine" } }
     },
+    "button": {
+      "read_battery_voltage": { "default": "mdi:car-battery" },
+      "reconnect": { "default": "mdi:connection" },
+      "refresh_vehicles": { "default": "mdi:refresh" }
+    },
     "device_tracker": {
       "vehicle": { "default": "mdi:car" }
     },

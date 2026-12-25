@@ -58,6 +58,7 @@ class PositionStream:
         self._on_position = on_position
         self._on_connection = on_connection
         self._ws: aiohttp.ClientWebSocketResponse | None = None
+        self._reconnect_now = asyncio.Event()
         self._login_count = 0
         self._token_expires: datetime | None = None
 
@@ -84,8 +85,20 @@ class PositionStream:
                 backoff = MIN_BACKOFF
             delay = backoff * random.uniform(0.8, 1.2)
             _LOGGER.debug("Reconnecting in %.0f s", delay)
-            await asyncio.sleep(delay)
-            backoff = min(backoff * 2, MAX_BACKOFF)
+            try:
+                async with asyncio.timeout(delay):
+                    await self._reconnect_now.wait()
+                backoff = MIN_BACKOFF
+            except TimeoutError:
+                backoff = min(backoff * 2, MAX_BACKOFF)
+            self._reconnect_now.clear()
+
+    async def async_reconnect(self) -> None:
+        """Replace the connection, or retry now when there is none."""
+        _LOGGER.debug("Reconnecting on request")
+        self._reconnect_now.set()
+        if self._ws is not None:
+            await self._ws.close()
 
     async def async_check_token(self) -> None:
         """Reconnect if the open connection uses a replaced or expiring token.
@@ -120,6 +133,8 @@ class PositionStream:
                 async with asyncio.timeout(HANDSHAKE_TIMEOUT):
                     await self._handshake(ws, messages, token)
                 heartbeat = asyncio.create_task(self._send_heartbeats(ws))
+                # A request made while connecting is fulfilled now.
+                self._reconnect_now.clear()
                 self.connect_count += 1
                 _LOGGER.debug("Live connection made (number %s)", self.connect_count)
                 self._set_connected(True)

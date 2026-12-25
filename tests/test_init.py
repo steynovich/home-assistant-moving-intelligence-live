@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 import logging
 from typing import Any
+from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
@@ -20,14 +22,16 @@ from custom_components.moving_intelligence_live.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from .conftest import Until
 from .fake_server import (
+    ACCOUNT_ID,
     EMAIL,
     PASSWORD,
     PRIVATE,
@@ -71,8 +75,8 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
         == dt_util.utc_from_timestamp(1798200000).isoformat()
     )
     assert float(state(hass, MILEAGE)) == 45678.9
-    # Off by default, and not permitted for the other vehicle.
-    assert state(hass, VOLTAGE) is None
+    # Not read by default, and not permitted for the other vehicle.
+    assert state(hass, VOLTAGE) == STATE_UNKNOWN
     assert state(hass, "sensor.vehicle_1234822_mileage") is None
     # No position yet.
     assert state(hass, "device_tracker.vehicle_1234822") == STATE_UNAVAILABLE
@@ -81,6 +85,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert {device.name for device in devices} == {
         "Volvo XC40 (1234821)",
         "Vehicle (1234822)",
+        f"Moving Intelligence ({ACCOUNT_ID})",
     }
 
 
@@ -381,7 +386,7 @@ async def test_voltage(
 
     server.voltage[VOLVO] = None
     await advance(5)
-    await until(lambda: state(hass, VOLTAGE) == STATE_UNAVAILABLE)
+    await until(lambda: state(hass, VOLTAGE) == STATE_UNKNOWN)
     # Never read for a vehicle where it is off.
     assert not server.calls[f"entity/getbatteryvoltage/{UNNAMED}"]
 
@@ -399,17 +404,144 @@ async def test_voltage_wrong_password(
     assert len(hass.config_entries.flow.async_progress()) == 1
 
 
+async def press(hass: HomeAssistant, entity_id: str) -> None:
+    """Press a button."""
+    await hass.services.async_call(
+        "button", "press", {"entity_id": f"button.{entity_id}"}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+
+READ_VOLTAGE = f"{CAR}_read_battery_voltage"
+ACCOUNT = f"moving_intelligence_{ACCOUNT_ID}"
+REFRESH = f"{ACCOUNT}_refresh_vehicle_information"
+RECONNECT = f"{ACCOUNT}_reconnect"
+
+
+async def test_voltage_button(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """The button reads the voltage once; no periodic readings follow."""
+    path = f"entity/getbatteryvoltage/{VOLVO}"
+    assert not server.calls[path]
+    await press(hass, READ_VOLTAGE)
+    assert state(hass, VOLTAGE) == "12.63"
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(days=1))
+    await hass.async_block_till_done()
+    assert server.calls[path] == 1
+
+    server.voltage[VOLVO] = error(3000)
+    with pytest.raises(HomeAssistantError) as err:
+        await press(hass, READ_VOLTAGE)
+    assert err.value.translation_placeholders == {"error": "server error 3000"}
+    assert state(hass, VOLTAGE) == STATE_UNAVAILABLE
+
+    server.voltage[VOLVO] = None
+    with pytest.raises(HomeAssistantError) as err:
+        await press(hass, READ_VOLTAGE)
+    assert err.value.translation_key == "no_voltage"
+    assert not server.calls[f"entity/getbatteryvoltage/{UNNAMED}"]
+
+
+async def test_voltage_sensor_disabled(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry, until: Until
+) -> None:
+    """Disabling the sensor stops the periodic readings, despite the button."""
+    path = f"entity/getbatteryvoltage/{VOLVO}"
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{VOLVO}_battery_voltage",
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await _setup_voltage(hass, entry)
+    await press(hass, READ_VOLTAGE)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=5))
+    await hass.async_block_till_done()
+    assert server.calls[path] == 1
+
+
 async def test_voltage_turned_off(
     hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry, until: Until
 ) -> None:
-    """Turning voltage off removes the entity."""
+    """Turning periodic readings off keeps the sensor, without a value."""
     await _setup_voltage(hass, entry)
     await until(lambda: state(hass, VOLTAGE) == "12.63")
     hass.config_entries.async_update_entry(entry, options={})
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert er.async_get(hass).async_get(VOLTAGE) is None
-    assert state(hass, VOLTAGE) is None
+    assert state(hass, VOLTAGE) == STATE_UNKNOWN
+    assert server.calls[f"entity/getbatteryvoltage/{VOLVO}"] == 1
+
+
+async def test_refresh_button(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry
+) -> None:
+    """The button refreshes the vehicles, and also works after a failure."""
+    server.mileage[VOLVO] = {"mileage": 46000000}
+    await press(hass, REFRESH)
+    assert float(state(hass, MILEAGE)) == 46000
+
+    server.overrides[CONTEXT] = error(9999)
+    with pytest.raises(HomeAssistantError):
+        await press(hass, REFRESH)
+    assert state(hass, MILEAGE) == STATE_UNAVAILABLE
+
+    # Something nobody expected still gives a readable error.
+    with (
+        patch.object(
+            loaded.runtime_data.client, "get_vehicles", side_effect=RuntimeError
+        ),
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await press(hass, REFRESH)
+    assert err.value.translation_placeholders == {"error": "RuntimeError"}
+
+    server.overrides.clear()
+    await press(hass, REFRESH)
+    assert float(state(hass, MILEAGE)) == 46000
+
+
+async def test_reconnect_button(
+    hass: HomeAssistant,
+    server: FakeServer,
+    loaded: MockConfigEntry,
+    until: Until,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The button replaces the connection, and skips the wait during an outage."""
+    monkeypatch.setattr(stream, "MIN_BACKOFF", 1000)
+    monkeypatch.setattr(stream, "MAX_BACKOFF", 1000)
+    connection = loaded.runtime_data.positions.stream
+    await press(hass, RECONNECT)
+    await until(lambda: connection.connect_count == 2 and connection.connected)
+    await until(lambda: len(server.sockets) == 2)
+    assert server.sockets[0].closed
+    assert state(hass, TRACKER) == "not_home"
+
+    await server.drop()
+    await until(lambda: not connection.connected)
+    # Nothing happens by itself during the long wait.
+    await asyncio.sleep(0.1)
+    assert connection.connect_count == 2
+    await press(hass, RECONNECT)
+    await until(lambda: connection.connect_count == 3 and connection.connected)
+
+
+async def test_reconnect_button_wrong_password(
+    hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
+) -> None:
+    """Reconnecting is refused while a new password is needed."""
+    server.tokens.clear()
+    server.password = "changed"
+    await press(hass, RECONNECT)
+    await until(hass.config_entries.flow.async_progress)
+    with pytest.raises(HomeAssistantError) as err:
+        await press(hass, RECONNECT)
+    assert err.value.translation_key == "invalid_auth"
+    assert server.calls[LOGIN] == 2
 
 
 async def test_diagnostics(

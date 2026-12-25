@@ -15,8 +15,14 @@ from .coordinator import (
     RuntimeData,
     VehicleCoordinator,
 )
+from .entity import account_key
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.DEVICE_TRACKER,
+    Platform.SENSOR,
+]
 
 
 async def async_setup_entry(
@@ -63,6 +69,7 @@ def _async_remove_stale_devices(
     if not vehicles:
         return
     current = {(DOMAIN, str(vehicle_id)) for vehicle_id in vehicles}
+    current.add((DOMAIN, account_key(entry)))
     registry = dr.async_get(hass)
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
         if not device.identifiers & current:
