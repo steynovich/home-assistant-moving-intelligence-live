@@ -13,6 +13,7 @@ from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util.dt import utcnow
 
 from .api import (
     ApiError,
@@ -116,14 +117,24 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
     @override
     async def _async_update_data(self) -> AccountData:
         """Fetch the vehicles and their mileage."""
+        known = self.data.vehicles if self.data else {}
         try:
             vehicles = await self.client.get_vehicles()
-            if not vehicles and self.data:
+            if not vehicles and known:
                 # More likely a glitch than an account that lost every vehicle.
                 _LOGGER.debug("Empty vehicle list ignored")
-                vehicles = self.data.vehicles
+                vehicles = known
+            _LOGGER.debug(
+                "%s vehicles in the account, %s added and %s removed",
+                len(vehicles),
+                len(vehicles.keys() - known.keys()),
+                len(known.keys() - vehicles.keys()),
+            )
             readings = await asyncio.gather(
-                *(self._async_get_mileage(vehicle_id) for vehicle_id in vehicles)
+                *(
+                    self._async_get_mileage(vehicle_id, number)
+                    for number, vehicle_id in enumerate(vehicles, start=1)
+                )
             )
         except MovingIntelligenceError as err:
             raise _translated(err) from err
@@ -138,7 +149,16 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             },
         )
 
-    async def _async_get_mileage(self, vehicle_id: int) -> tuple[bool, float | None]:
+    def log_name(self, vehicle_id: int) -> str:
+        """Return "vehicle_1" etc., the same as in the diagnostics."""
+        ids = list(self.data.vehicles)
+        if vehicle_id not in ids:
+            return "unknown vehicle"
+        return f"vehicle_{ids.index(vehicle_id) + 1}"
+
+    async def _async_get_mileage(
+        self, vehicle_id: int, number: int
+    ) -> tuple[bool, float | None]:
         """Return whether the mileage can be read, and its value."""
         try:
             mileage = await self.client.get_mileage(vehicle_id)
@@ -148,7 +168,7 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             self.mileage_errors[vehicle_id] = err.code
             if isinstance(err, ApiError) and err.code == NO_PERMISSION:
                 return False, None
-            _LOGGER.debug("Reading a mileage failed: %s", err)
+            _LOGGER.debug("Reading mileage of vehicle_%s failed: %s", number, err)
             return True, None
         self.mileage_errors.pop(vehicle_id, None)
         return True, mileage
@@ -163,15 +183,16 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
         self,
         hass: HomeAssistant,
         entry: MovingIntelligenceConfigEntry,
-        client: MovingIntelligenceClient,
+        vehicles: VehicleCoordinator,
     ) -> None:
         """Initialize the coordinator."""
         super().__init__(hass, _LOGGER, config_entry=entry, name="position")
+        self._vehicles = vehicles
         self.data = {}
         # Whether live entities are available; stays True in the grace period.
         self.live = False
         self.stream = PositionStream(
-            client, self._async_handle_position, self._async_handle_connection
+            vehicles.client, self._async_handle_position, self._async_handle_connection
         )
         self._outage_logged = False
         self._stopped = False
@@ -207,6 +228,12 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
     @callback
     def _async_handle_position(self, position: Position) -> None:
         """Store a position, unless a newer one is already known."""
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug(
+                "Position received for %s, age %s",
+                self._vehicles.log_name(position.vehicle_id),
+                utcnow() - position.timestamp if position.timestamp else "unknown",
+            )
         known = self.data.get(position.vehicle_id)
         if (
             known
@@ -214,6 +241,7 @@ class PositionCoordinator(DataUpdateCoordinator[dict[int, Position]]):
             and position.timestamp
             and position.timestamp < known.timestamp
         ):
+            _LOGGER.debug("Ignoring it, a newer position is known")
             return
         self.data[position.vehicle_id] = position
         self.async_update_listeners()
@@ -288,10 +316,13 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
     @override
     async def _async_update_data(self) -> float | None:
         """Fetch the voltage; a failure only affects this sensor."""
+        name = self.config_entry.runtime_data.vehicles.log_name(self.vehicle_id)
+        _LOGGER.debug("Reading battery voltage of %s", name)
         try:
             voltage = await self.client.get_battery_voltage(self.vehicle_id)
         except MovingIntelligenceError as err:
             self.error_code = err.code
+            _LOGGER.debug("Reading battery voltage of %s failed: %s", name, err)
             error = _translated(err)
             if isinstance(error, UpdateFailed):
                 error.retry_after = None  # always wait for the next interval

@@ -106,6 +106,19 @@ that comes from this integration contains no login details, locations, vehicle
 IDs or personal details. Home Assistant adds general information about your
 installation, such as its version and your custom integrations.
 
+### Debug logging
+
+1. Go to **Settings > Devices & services > Moving Intelligence Live** and choose
+   **Enable debug logging** in the menu.
+2. Wait until the problem happens again.
+3. Choose **Disable debug logging**. Your browser downloads the log.
+
+The log shows logins, requests, the live connection, and when positions arrive.
+Messages of this integration contain no locations, login details or vehicle IDs;
+vehicles are called "vehicle_1" and so on, the same as in the diagnostics. The
+file also contains messages of Home Assistant itself and other integrations,
+which can include entity names. Read it before you share it publicly.
+
 ## Known limitations
 
 - If two of your accounts share a vehicle, only one of them can add it to the

@@ -6,6 +6,8 @@ import asyncio
 import base64
 from datetime import UTC, datetime, timedelta
 import json
+import logging
+import time
 from typing import Any
 
 import aiohttp
@@ -20,6 +22,8 @@ from .errors import (
     TooManyAttemptsError,
 )
 from .models import Account, Vehicle, shape
+
+_LOGGER = logging.getLogger(__name__)
 
 BASE_URL = "https://app.movingintelligence.com"
 
@@ -94,6 +98,7 @@ class MovingIntelligenceClient:
         if not self.token:
             raise ApiConnectionError("no token in login response")
         self.login_count += 1
+        _LOGGER.debug("Logged in, token expires at %s", self.token_expires)
         return account
 
     async def get_vehicles(self) -> dict[int, Vehicle]:
@@ -144,6 +149,7 @@ class MovingIntelligenceClient:
         except ApiError as err:
             if err.code != NOT_LOGGED_IN:
                 raise
+        _LOGGER.debug("Token rejected, logging in again")
         await self._login_once(login_count)
         return await self._post(path, name)
 
@@ -154,7 +160,11 @@ class MovingIntelligenceClient:
                 await self.login()
 
     async def _post(self, path: str, name: str, body: Any = None) -> Any:
-        """Send one request and return the decoded body."""
+        """Send one request and return the decoded body.
+
+        The name is used in logs, because the path can contain a vehicle id.
+        """
+        started = time.monotonic()
         headers = {"Content-Type": "application/json"}
         if self.token:
             headers["Authorization"] = self.token
@@ -171,8 +181,17 @@ class MovingIntelligenceClient:
                 raw = await response.read()
                 token = response.headers.get("Authorization")
         except (aiohttp.ClientError, TimeoutError) as err:
+            _LOGGER.debug(
+                "Request %s failed after %.2f s: %s",
+                name,
+                time.monotonic() - started,
+                type(err).__name__,
+            )
             # The original message can contain the URL, and so a vehicle id.
             raise ApiConnectionError(f"no connection ({type(err).__name__})") from None
+        _LOGGER.debug(
+            "Request %s: HTTP %s in %.2f s", name, status, time.monotonic() - started
+        )
         try:
             data = json.loads(raw) if raw.strip() else None
         except ValueError:
@@ -186,6 +205,7 @@ class MovingIntelligenceClient:
             code = details.get("errorCode") if isinstance(details, dict) else None
             if code is None and status == 401:
                 code = NOT_LOGGED_IN
+            _LOGGER.debug("Request %s returned error code %s", name, code)
             if code is None:
                 raise ApiConnectionError(f"unexpected response (HTTP {status})")
             raise ApiError(code)

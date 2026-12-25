@@ -82,7 +82,9 @@ class PositionStream:
                 _LOGGER.exception("Unexpected error in the live connection")
             if loop.time() - started >= STABLE_AFTER:
                 backoff = MIN_BACKOFF
-            await asyncio.sleep(backoff * random.uniform(0.8, 1.2))
+            delay = backoff * random.uniform(0.8, 1.2)
+            _LOGGER.debug("Reconnecting in %.0f s", delay)
+            await asyncio.sleep(delay)
             backoff = min(backoff * 2, MAX_BACKOFF)
 
     async def async_check_token(self) -> None:
@@ -119,6 +121,7 @@ class PositionStream:
                     await self._handshake(ws, messages, token)
                 heartbeat = asyncio.create_task(self._send_heartbeats(ws))
                 self.connect_count += 1
+                _LOGGER.debug("Live connection made (number %s)", self.connect_count)
                 self._set_connected(True)
                 async for command, headers, body in messages:
                     if command == "MESSAGE" and body:

@@ -28,7 +28,7 @@ async def async_setup_entry(
     )
     vehicles = VehicleCoordinator(hass, entry, client)
     await vehicles.async_config_entry_first_refresh()
-    positions = PositionCoordinator(hass, entry, client)
+    positions = PositionCoordinator(hass, entry, vehicles)
     entry.runtime_data = RuntimeData(client, vehicles, positions)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

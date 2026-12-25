@@ -459,7 +459,7 @@ async def test_diagnostics(
         for record in caplog.records
         if record.name.startswith(f"custom_components.{DOMAIN}")
     )
-    for value in private:
+    for value in [*private, str(VOLVO), str(UNNAMED)]:
         assert value not in logs, value
     registries = str(
         dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
@@ -469,6 +469,64 @@ async def test_diagnostics(
     )
     for value in PRIVATE.values():
         assert value not in registries + states, value
+
+
+async def test_debug_logging(
+    hass: HomeAssistant,
+    server: FakeServer,
+    entry: MockConfigEntry,
+    until: Until,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The log explains what happens, also in case of errors, without private data."""
+    caplog.set_level(logging.DEBUG)
+    server.positions.append(make_position(999))
+    server.voltage[VOLVO] = error(3000)
+    await _setup_voltage(hass, entry)
+    await until(lambda: "voltage of vehicle_1 failed" in caplog.text)
+    await until(lambda: "Position received for unknown vehicle" in caplog.text)
+    await server.push(make_position(date=1798100000))
+    await until(lambda: "a newer position is known" in caplog.text)
+
+    server.tokens.clear()
+    server.mileage[VOLVO] = error(3000)
+    server.vehicles.pop()
+    await refresh(hass, entry)
+    await until(lambda: "number 2" in caplog.text)
+    server.overrides[CONTEXT] = error(9999)
+    await refresh(hass, entry)
+
+    text = "\n".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+    )
+    for expected in (
+        "Logged in, token expires at",
+        "Request context: HTTP 200 in",
+        "Request context returned error code 9999",
+        "2 vehicles in the account, 2 added and 0 removed",
+        "1 vehicles in the account, 0 added and 1 removed",
+        "Position received for vehicle_1, age",
+        "Reading mileage of vehicle_1 failed: server error 3000",
+        "Token rejected, logging in again",
+        "Token was replaced, reconnecting",
+        "Reconnecting in",
+    ):
+        assert expected in text, expected
+    for value in (
+        *PRIVATE.values(),
+        *server.tokens,
+        EMAIL,
+        PASSWORD,
+        str(VOLVO),
+        str(UNNAMED),
+        "52.123456",
+        "52123456",
+        "4.654321",
+        "server text",
+    ):
+        assert value not in text, value
 
 
 async def test_diagnostics_offline(
