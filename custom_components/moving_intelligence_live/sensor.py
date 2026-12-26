@@ -61,6 +61,7 @@ class LiveSensorDescription(SensorEntityDescription):
 # Sensors of earlier versions; the address sensor has their values as attributes.
 REMOVED_KEYS = ("city", "country")
 
+# Two are off by default: they can change with every position, and few people need them.
 LIVE_SENSORS = (
     LiveSensorDescription(
         key="speed",
@@ -72,6 +73,7 @@ LIVE_SENSORS = (
     LiveSensorDescription(
         key="heading",
         translation_key="heading",
+        entity_registry_enabled_default=False,
         state_class=SensorStateClass.MEASUREMENT_ANGLE,
         native_unit_of_measurement=DEGREE,
         value_fn=lambda position: position.heading,
@@ -99,6 +101,7 @@ LIVE_SENSORS = (
     LiveSensorDescription(
         key="last_position_update",
         translation_key="last_position_update",
+        entity_registry_enabled_default=False,
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda position: position.timestamp,

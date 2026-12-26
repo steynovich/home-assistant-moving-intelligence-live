@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
@@ -71,6 +72,25 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a config entry; its background tasks are cancelled by HA."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant,
+    entry: MovingIntelligenceConfigEntry,
+    device: dr.DeviceEntry,
+) -> bool:
+    """Allow deleting a vehicle that the server no longer returns."""
+    if entry.state is not ConfigEntryState.LOADED:
+        return False
+    vehicles = entry.runtime_data.vehicles
+    current = {(DOMAIN, str(vehicle_id)) for vehicle_id in vehicles.listed}
+    current.add((DOMAIN, account_key(entry)))
+    if device.identifiers & current:
+        return False
+    for vehicle_id in list(vehicles.data.vehicles):
+        if (DOMAIN, str(vehicle_id)) in device.identifiers:
+            vehicles.async_forget(vehicle_id)
+    return True
 
 
 async def async_remove_entry(
