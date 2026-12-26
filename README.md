@@ -28,17 +28,17 @@ calls an object.
 | Country | Live | Shown and hidden together with the address |
 | Last trip start | Live | When the current or last trip started |
 | Last trip end | Live | When the last trip ended. Unknown while the engine is on |
-| Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
+| Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
 | Read battery voltage | | Button that reads the battery voltage once |
 
-There is also a device for the account, named "Moving Intelligence" with the
-account ID. It has two buttons that apply to all vehicles:
+There is also a device for the account, named "Moving Intelligence". It has
+two buttons that apply to all vehicles:
 
 | Button | What it does |
 | --- | --- |
-| Refresh vehicle information | Gets the list of vehicles and their mileage now, instead of at the next hourly refresh |
+| Refresh vehicles | Gets the list of vehicles and their mileage now, instead of at the next hourly refresh |
 | Reconnect | Replaces the live connection, or retries right away if it is down |
 
 Entity IDs are based on the device name. If you assign the device to an area,

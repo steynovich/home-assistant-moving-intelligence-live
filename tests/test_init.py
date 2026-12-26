@@ -31,7 +31,6 @@ from homeassistant.util import dt as dt_util
 
 from .conftest import Until
 from .fake_server import (
-    ACCOUNT_ID,
     EMAIL,
     PASSWORD,
     PRIVATE,
@@ -83,7 +82,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert state(hass, TRIP_START) == dt_util.utc_from_timestamp(1798199000).isoformat()
     assert state(hass, f"binary_sensor.{CAR}_engine") == "on"
     assert (
-        state(hass, f"sensor.{CAR}_last_position_update")
+        state(hass, f"sensor.{CAR}_last_position")
         == dt_util.utc_from_timestamp(1798200000).isoformat()
     )
     assert float(state(hass, MILEAGE)) == 45678.9
@@ -97,7 +96,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert {device.name for device in devices} == {
         "Volvo XC40 (1234821)",
         "Vehicle (1234822)",
-        f"Moving Intelligence ({ACCOUNT_ID})",
+        "Moving Intelligence",
     }
 
 
@@ -277,7 +276,7 @@ async def test_live_updates(
 
     await server.push(make_position(speed=None, engineOn=None, date=None))
     await until(lambda: state(hass, speed) == "unknown")
-    assert state(hass, f"sensor.{CAR}_last_position_update") == "unknown"
+    assert state(hass, f"sensor.{CAR}_last_position") == "unknown"
 
 
 async def test_heading_is_kept(
@@ -484,9 +483,8 @@ async def press(hass: HomeAssistant, entity_id: str) -> None:
 
 
 READ_VOLTAGE = f"{CAR}_read_battery_voltage"
-ACCOUNT = f"moving_intelligence_{ACCOUNT_ID}"
-REFRESH = f"{ACCOUNT}_refresh_vehicle_information"
-RECONNECT = f"{ACCOUNT}_reconnect"
+REFRESH = "moving_intelligence_refresh_vehicles"
+RECONNECT = "moving_intelligence_reconnect"
 
 
 async def test_voltage_button(

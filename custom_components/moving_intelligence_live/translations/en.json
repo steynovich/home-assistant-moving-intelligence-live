@@ -51,7 +51,7 @@
         "name": "Reconnect"
       },
       "refresh_vehicles": {
-        "name": "Refresh vehicle information"
+        "name": "Refresh vehicles"
       }
     },
     "sensor": {
@@ -71,7 +71,7 @@
         "name": "Heading"
       },
       "last_position_update": {
-        "name": "Last position update"
+        "name": "Last position"
       },
       "mileage": {
         "name": "Mileage"

@@ -33,7 +33,7 @@ def account_device_info(entry: MovingIntelligenceConfigEntry) -> DeviceInfo:
     """Return the device for everything that is not about one vehicle."""
     return DeviceInfo(
         identifiers={(DOMAIN, account_key(entry))},
-        name=f"Moving Intelligence ({entry.unique_id})",
+        name="Moving Intelligence",
         entry_type=DeviceEntryType.SERVICE,
     )
 
