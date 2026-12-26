@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Tili on jo määritetty",
+      "reauth_successful": "Uudelleentodennus onnistui",
+      "unique_id_mismatch": "Nämä kirjautumistiedot kuuluvat toiselle tilille. Käytä alun perin määritettyä tiliä."
+    },
+    "error": {
+      "cannot_connect": "Yhteyden muodostaminen epäonnistui",
+      "invalid_auth": "Sähköpostiosoite tai salasana on väärä",
+      "too_many_attempts": "Moving Intelligence on tilapäisesti estänyt kirjautumisen liian monen yrityksen jälkeen. Odota vähintään 15 minuuttia ja yritä uudelleen.",
+      "unknown": "Odottamaton virhe"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Kirjaudu uudelleen",
+        "description": "Moving Intelligence ei enää hyväksy tallennettuja kirjautumistietoja. Anna nykyiset tiedot.",
+        "data": {
+          "email": "Sähköposti",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "email": "Sähköpostiosoite, jota käytät Moving Intelligencen verkkosovelluksessa.",
+          "password": "Salasana, jota käytät Moving Intelligencen verkkosovelluksessa."
+        }
+      },
+      "user": {
+        "description": "Kirjaudu sisään Moving Intelligence -tililläsi. Kaikki tilin ajoneuvot lisätään.",
+        "data": {
+          "email": "Sähköposti",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "email": "Sähköpostiosoite, jota käytät Moving Intelligencen verkkosovelluksessa.",
+          "password": "Salasana, jota käytät Moving Intelligencen verkkosovelluksessa. Home Assistant tallentaa sen, jotta se voi kirjautua uudelleen, kun istunto vanhenee."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Akun kunto",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Akku vähissä"
+          }
+        }
+      },
+      "engine": {
+        "name": "Moottori"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Mittaa akun jännite"
+      },
+      "reconnect": {
+        "name": "Yhdistä uudelleen"
+      },
+      "refresh_vehicles": {
+        "name": "Päivitä ajoneuvot"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Osoite"
+      },
+      "battery_voltage": {
+        "name": "Akun jännite",
+        "state_attributes": {
+          "last_read": {
+            "name": "Viimeksi mitattu"
+          }
+        }
+      },
+      "heading": {
+        "name": "Kulkusuunta"
+      },
+      "last_position_update": {
+        "name": "Viimeisin sijainti"
+      },
+      "license_plate": {
+        "name": "Rekisterinumero"
+      },
+      "mileage": {
+        "name": "Matkamittarin lukema"
+      },
+      "trip_end": {
+        "name": "Viimeisimmän matkan loppu"
+      },
+      "trip_start": {
+        "name": "Viimeisimmän matkan alku"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Moving Intelligence hylkäsi sähköpostiosoitteen tai salasanan"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence ei palauttanut akun jännitettä tälle ajoneuvolle"
+    },
+    "too_many_attempts": {
+      "message": "Moving Intelligence on tilapäisesti estänyt kirjautumisen liian monen yrityksen jälkeen"
+    },
+    "update_failed": {
+      "message": "Virhe viestinnässä Moving Intelligencen kanssa: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "Tällä tilillä ei ole ajoneuvoja.",
+      "not_loaded": "Integraation on oltava käynnissä, ennen kuin voit muuttaa sen asetuksia."
+    },
+    "step": {
+      "init": {
+        "title": "Ajoneuvon asetukset",
+        "description": "Jokaisella ajoneuvolla on omat asetuksensa.",
+        "data": {
+          "vehicle": "Ajoneuvo"
+        },
+        "data_description": {
+          "vehicle": "Ajoneuvo, jonka asetuksia haluat muuttaa."
+        }
+      },
+      "settings": {
+        "title": "Ajoneuvon asetukset",
+        "description": "Jokainen akun jännitteen mittaus voi ottaa yhteyden ajoneuvon paikantimeen. **Lyhyt aikaväli voi tyhjentää pysäköidyn ajoneuvon akun.** Säännölliset mittaukset keskeytyvät, kun jännite on 12,0 V tai alle.",
+        "data": {
+          "show_address": "Näytä osoite",
+          "show_license_plate": "Näytä rekisterinumero",
+          "enabled": "Mittaa akun jännite säännöllisesti",
+          "interval": "Aikaväli"
+        },
+        "data_description": {
+          "show_address": "Lisää anturin, joka näyttää ajoneuvon osoitteen. Home Assistant säilyttää sen historiassaan. Jos poistat tämän käytöstä, anturi poistetaan.",
+          "show_license_plate": "Lisää anturin, joka näyttää ajoneuvon rekisterinumeron. Home Assistant säilyttää sen historiassaan. Jos poistat tämän käytöstä, anturi poistetaan.",
+          "enabled": "Kun tämä on pois käytöstä, jännite mitataan vain, kun painat ajoneuvon painiketta.",
+          "interval": "Mittausten välinen aika, 1 minuutista 24 tuntiin (1440 minuuttia)."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Konto jest już skonfigurowane",
+      "reauth_successful": "Ponowne uwierzytelnienie się powiodło",
+      "unique_id_mismatch": "Te dane logowania należą do innego konta. Użyj konta, które zostało pierwotnie skonfigurowane."
+    },
+    "error": {
+      "cannot_connect": "Nie można nawiązać połączenia",
+      "invalid_auth": "Adres e-mail lub hasło jest nieprawidłowe",
+      "too_many_attempts": "Moving Intelligence tymczasowo zablokowało logowanie po zbyt wielu próbach. Odczekaj co najmniej 15 minut i spróbuj ponownie.",
+      "unknown": "Nieoczekiwany błąd"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Zaloguj się ponownie",
+        "description": "Moving Intelligence nie akceptuje już zapisanych danych logowania. Wprowadź aktualne.",
+        "data": {
+          "email": "Adres e-mail",
+          "password": "Hasło"
+        },
+        "data_description": {
+          "email": "Adres e-mail, którego używasz w aplikacji internetowej Moving Intelligence.",
+          "password": "Hasło, którego używasz w aplikacji internetowej Moving Intelligence."
+        }
+      },
+      "user": {
+        "description": "Zaloguj się na swoje konto Moving Intelligence. Wszystkie pojazdy z konta zostaną dodane.",
+        "data": {
+          "email": "Adres e-mail",
+          "password": "Hasło"
+        },
+        "data_description": {
+          "email": "Adres e-mail, którego używasz w aplikacji internetowej Moving Intelligence.",
+          "password": "Hasło, którego używasz w aplikacji internetowej Moving Intelligence. Home Assistant zapisuje je, aby móc zalogować się ponownie po wygaśnięciu sesji."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Stan akumulatora",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Niski poziom akumulatora"
+          }
+        }
+      },
+      "engine": {
+        "name": "Silnik"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Zmierz napięcie akumulatora"
+      },
+      "reconnect": {
+        "name": "Połącz ponownie"
+      },
+      "refresh_vehicles": {
+        "name": "Odśwież pojazdy"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Adres"
+      },
+      "battery_voltage": {
+        "name": "Napięcie akumulatora",
+        "state_attributes": {
+          "last_read": {
+            "name": "Ostatni pomiar"
+          }
+        }
+      },
+      "heading": {
+        "name": "Kurs"
+      },
+      "last_position_update": {
+        "name": "Ostatnia pozycja"
+      },
+      "license_plate": {
+        "name": "Numer rejestracyjny"
+      },
+      "mileage": {
+        "name": "Przebieg"
+      },
+      "trip_end": {
+        "name": "Koniec ostatniej podróży"
+      },
+      "trip_start": {
+        "name": "Początek ostatniej podróży"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Moving Intelligence odrzuciło adres e-mail lub hasło"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence nie zwróciło napięcia akumulatora dla tego pojazdu"
+    },
+    "too_many_attempts": {
+      "message": "Moving Intelligence tymczasowo zablokowało logowanie po zbyt wielu próbach"
+    },
+    "update_failed": {
+      "message": "Błąd komunikacji z Moving Intelligence: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "Na tym koncie nie ma pojazdów.",
+      "not_loaded": "Integracja musi być uruchomiona, zanim będzie można zmienić jej opcje."
+    },
+    "step": {
+      "init": {
+        "title": "Ustawienia pojazdu",
+        "description": "Każdy pojazd ma własne ustawienia.",
+        "data": {
+          "vehicle": "Pojazd"
+        },
+        "data_description": {
+          "vehicle": "Pojazd, którego ustawienia chcesz zmienić."
+        }
+      },
+      "settings": {
+        "title": "Ustawienia pojazdu",
+        "description": "Każdy pomiar napięcia akumulatora może wymagać połączenia z lokalizatorem w pojeździe. **Krótki odstęp czasu może rozładować akumulator zaparkowanego pojazdu.** Okresowe pomiary są wstrzymywane przy 12,0 V lub mniej.",
+        "data": {
+          "show_address": "Pokaż adres",
+          "show_license_plate": "Pokaż numer rejestracyjny",
+          "enabled": "Okresowo mierz napięcie akumulatora",
+          "interval": "Odstęp czasu"
+        },
+        "data_description": {
+          "show_address": "Dodaje sensor z adresem pojazdu, który Home Assistant przechowuje w historii. Wyłączenie tej opcji usuwa sensor.",
+          "show_license_plate": "Dodaje sensor z numerem rejestracyjnym pojazdu, który Home Assistant przechowuje w historii. Wyłączenie tej opcji usuwa sensor.",
+          "enabled": "Gdy ta opcja jest wyłączona, napięcie jest mierzone tylko po naciśnięciu przycisku pojazdu.",
+          "interval": "Czas między pomiarami, od 1 minuty do 24 godzin (1440 minut)."
+        }
+      }
+    }
+  }
+}

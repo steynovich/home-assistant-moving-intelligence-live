@@ -264,15 +264,23 @@ actions:
 
 ## Languages
 
-The integration is available in English, Dutch and German, and follows the
-language of Home Assistant. Technical details in error messages are always in
-English. If a translation is wrong or unclear, please open an
+The integration is available in English, Dutch, German, Danish, Finnish, French,
+Italian, Norwegian (Bokmål), Polish, Portuguese, Spanish and Swedish, and follows
+the language of Home Assistant. Technical details in error messages are always in
+English.
+
+> [!NOTE]
+> The Danish, Finnish, French, Italian, Norwegian, Polish, Portuguese, Spanish and
+> Swedish translations were made with AI and have not been checked by a fluent
+> speaker. Corrections are welcome.
+
+If a translation is wrong or unclear, please open an
 [issue](https://github.com/steynovich/home-assistant-moving-intelligence-live/issues).
 
 This README uses the English entity names and IDs. Entities that are added while
-the system language of Home Assistant is Dutch or German get entity IDs in that
-language, for example `sensor.volvo_xc40_accuspanning` or
-`sensor.volvo_xc40_batteriespannung` instead of
+the system language of Home Assistant is one of the other languages get entity IDs
+in that language, for example `sensor.volvo_xc40_accuspanning` in Dutch or
+`sensor.volvo_xc40_batteriespannung` in German instead of
 `sensor.volvo_xc40_battery_voltage`.
 Existing entity IDs do not change when you change the language.
 

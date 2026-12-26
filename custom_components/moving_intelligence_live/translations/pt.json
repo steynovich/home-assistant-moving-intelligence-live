@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Conta já configurada",
+      "reauth_successful": "Reautenticação bem sucedida",
+      "unique_id_mismatch": "Estes dados de acesso pertencem a outra conta. Utilize a conta que foi configurada originalmente."
+    },
+    "error": {
+      "cannot_connect": "A ligação falhou",
+      "invalid_auth": "O endereço de email ou a palavra-passe está incorreto",
+      "too_many_attempts": "A Moving Intelligence bloqueou temporariamente os inícios de sessão após demasiadas tentativas. Aguarde pelo menos 15 minutos e tente novamente.",
+      "unknown": "Erro inesperado"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Iniciar sessão novamente",
+        "description": "A Moving Intelligence já não aceita os dados de acesso guardados. Introduza os atuais.",
+        "data": {
+          "email": "Email",
+          "password": "Palavra-passe"
+        },
+        "data_description": {
+          "email": "O endereço de email que utiliza na aplicação web da Moving Intelligence.",
+          "password": "A palavra-passe que utiliza na aplicação web da Moving Intelligence."
+        }
+      },
+      "user": {
+        "description": "Inicie sessão com a sua conta Moving Intelligence. Todos os veículos da conta são adicionados.",
+        "data": {
+          "email": "Email",
+          "password": "Palavra-passe"
+        },
+        "data_description": {
+          "email": "O endereço de email que utiliza na aplicação web da Moving Intelligence.",
+          "password": "A palavra-passe que utiliza na aplicação web da Moving Intelligence. O Home Assistant guarda-a para poder iniciar sessão novamente quando a sessão expirar."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Estado da bateria",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Bateria fraca"
+          }
+        }
+      },
+      "engine": {
+        "name": "Motor"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Medir a tensão da bateria"
+      },
+      "reconnect": {
+        "name": "Voltar a ligar"
+      },
+      "refresh_vehicles": {
+        "name": "Atualizar veículos"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Endereço"
+      },
+      "battery_voltage": {
+        "name": "Tensão da bateria",
+        "state_attributes": {
+          "last_read": {
+            "name": "Última medição"
+          }
+        }
+      },
+      "heading": {
+        "name": "Rumo"
+      },
+      "last_position_update": {
+        "name": "Última posição"
+      },
+      "license_plate": {
+        "name": "Matrícula"
+      },
+      "mileage": {
+        "name": "Quilometragem"
+      },
+      "trip_end": {
+        "name": "Fim da última viagem"
+      },
+      "trip_start": {
+        "name": "Início da última viagem"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "A Moving Intelligence rejeitou o endereço de email ou a palavra-passe"
+    },
+    "no_voltage": {
+      "message": "A Moving Intelligence não devolveu nenhuma tensão da bateria para este veículo"
+    },
+    "too_many_attempts": {
+      "message": "A Moving Intelligence bloqueou temporariamente os inícios de sessão após demasiadas tentativas"
+    },
+    "update_failed": {
+      "message": "Erro de comunicação com a Moving Intelligence: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "Não existem veículos nesta conta.",
+      "not_loaded": "A integração tem de estar em execução para poder alterar as suas opções."
+    },
+    "step": {
+      "init": {
+        "title": "Definições do veículo",
+        "description": "Cada veículo tem as suas próprias definições.",
+        "data": {
+          "vehicle": "Veículo"
+        },
+        "data_description": {
+          "vehicle": "O veículo cujas definições pretende alterar."
+        }
+      },
+      "settings": {
+        "title": "Definições do veículo",
+        "description": "Cada medição da tensão da bateria pode contactar o localizador do veículo. **Um intervalo curto pode descarregar a bateria de um veículo estacionado.** As medições periódicas são suspensas a 12,0 V ou menos.",
+        "data": {
+          "show_address": "Mostrar endereço",
+          "show_license_plate": "Mostrar matrícula",
+          "enabled": "Medir periodicamente a tensão da bateria",
+          "interval": "Intervalo"
+        },
+        "data_description": {
+          "show_address": "Adiciona um sensor com o endereço do veículo, que o Home Assistant mantém no histórico. Se desativar esta opção, o sensor é removido.",
+          "show_license_plate": "Adiciona um sensor com a matrícula do veículo, que o Home Assistant mantém no histórico. Se desativar esta opção, o sensor é removido.",
+          "enabled": "Quando esta opção está desativada, a tensão só é medida quando prime o botão do veículo.",
+          "interval": "Tempo entre medições, de 1 minuto a 24 horas (1440 minutos)."
+        }
+      }
+    }
+  }
+}
