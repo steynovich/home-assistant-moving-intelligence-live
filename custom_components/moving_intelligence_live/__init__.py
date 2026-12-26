@@ -44,7 +44,6 @@ async def async_setup_entry(
     def update_devices() -> None:
         """Remove vehicles that are gone, and give the others their current name."""
         _async_remove_stale_devices(hass, entry)
-        _async_forget_stale_batteries(entry)
         _async_rename_devices(hass, entry)
 
     # Listens before the platforms do, so a vehicle that replaces a removed one
@@ -79,19 +78,6 @@ async def async_remove_entry(
 ) -> None:
     """Delete what is stored for an account."""
     await async_remove_battery_results(hass, entry.entry_id)
-
-
-@callback
-def _async_forget_stale_batteries(entry: MovingIntelligenceConfigEntry) -> None:
-    """Forget the battery of vehicles that are gone."""
-    data = entry.runtime_data
-    vehicles = data.vehicles.data.vehicles
-    if not vehicles:
-        return
-    data.battery.async_keep(vehicles)
-    # A vehicle that returns needs a new coordinator, which is not paused.
-    for vehicle_id in data.voltage.keys() - vehicles.keys():
-        del data.voltage[vehicle_id]
 
 
 @callback

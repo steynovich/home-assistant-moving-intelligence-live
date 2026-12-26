@@ -54,6 +54,10 @@ _Avoid_: Refresh, measurement
 The low-voltage battery that powers a vehicle's electronics, usually 12 V. It is not the drive battery of an electric vehicle.
 _Avoid_: Accu, drive battery
 
+**Battery health**:
+Whether the last reading of a vehicle showed a problem with its battery. A low voltage is a problem, also when the battery is good but empty.
+_Avoid_: Battery state
+
 **License plate**:
 The text on the plate of a vehicle that identifies it on the road, as Moving Intelligence has it. Not every vehicle has one. It doesn't identify a vehicle in Home Assistant.
 _Avoid_: Registration, number plate

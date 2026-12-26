@@ -307,30 +307,28 @@ async def test_disabled_voltage_sensor_with_battery_health(
     assert server.calls[PATH] == 1
 
 
-async def test_vehicle_that_left_is_forgotten(
-    hass: HomeAssistant,
-    server: FakeServer,
-    entry: MockConfigEntry,
-    until: Until,
-    hass_storage: dict[str, Any],
+async def test_vehicle_that_returns_stays_paused(
+    hass: HomeAssistant, server: FakeServer, entry: MockConfigEntry, until: Until
 ) -> None:
-    """A vehicle that returns starts again with an unknown battery."""
+    """Leaving the account for a while does not resume the periodic readings."""
     server.voltage[VOLVO] = 11.9
     await setup_both(hass, server, entry)
     await until(lambda: state(hass, HEALTH) == "on")
     vehicles = server.vehicles
     server.vehicles = vehicles[1:]
     await refresh(hass, entry)
-    await hass.async_block_till_done()
+    assert state(hass, HEALTH) is None
 
-    server.voltage[VOLVO] = error(3000)
     server.vehicles = vehicles
     await refresh(hass, entry)
-    await until(lambda: server.calls[PATH] == 2)
-    assert health(hass) == (STATE_UNKNOWN, None)
-    async_fire_time_changed(hass, dt_util.utcnow())
+    assert health(hass) == ("on", True)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(days=1))
     await hass.async_block_till_done()
-    assert str(VOLVO) not in hass_storage[f"{DOMAIN}.{entry.entry_id}"]["data"]
+    assert server.calls[PATH] == 1
+
+    server.voltage[VOLVO] = 12.6
+    await press(hass, READ_VOLTAGE)
+    assert health(hass) == ("off", False)
 
 
 async def test_removing_the_account_forgets_the_results(

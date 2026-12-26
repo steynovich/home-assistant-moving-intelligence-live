@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
@@ -45,15 +43,6 @@ class BatteryResults:
         self._low[str(vehicle_id)] = low
         self._async_save()
         async_dispatcher_send(self._hass, self.signal(vehicle_id))
-
-    @callback
-    def async_keep(self, vehicle_ids: Iterable[int]) -> None:
-        """Forget the vehicles that are not in this list."""
-        keep = {str(vehicle_id) for vehicle_id in vehicle_ids}
-        if self._low.keys() <= keep:
-            return
-        self._low = {key: low for key, low in self._low.items() if key in keep}
-        self._async_save()
 
     async def async_remove(self) -> None:
         """Delete the stored results."""

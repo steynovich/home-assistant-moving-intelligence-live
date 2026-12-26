@@ -25,7 +25,7 @@
         }
       },
       "user": {
-        "description": "Melde dich mit deinem Moving Intelligence-Konto an. Alle Fahrzeuge des Kontos werden hinzugefügt.",
+        "description": "Melde dich mit deinem Moving-Intelligence-Konto an. Alle Fahrzeuge des Kontos werden hinzugefügt.",
         "data": {
           "email": "E-Mail",
           "password": "Passwort"

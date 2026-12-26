@@ -164,7 +164,7 @@ Every vehicle has a diagnostic sensor "Battery health" that shows "OK" or
 | Above 12.0 V | OK | `false` |
 
 A failed reading, or one without a value, changes nothing. The last result is
-kept after a restart.
+kept after a restart, and if a vehicle leaves your account and returns.
 
 After one reading of 12.0 V or lower, the periodic readings of that vehicle
 pause, so they don't drain the battery further. The pause stays after a restart,
@@ -190,7 +190,7 @@ triggers:
 actions:
   - action: notify.notify
     data:
-      message: "Check the battery of the car: its voltage is 12.0 V or lower."
+      message: "Check the battery of the vehicle: its voltage is 12.0 V or lower."
 ```
 
 ## Languages
