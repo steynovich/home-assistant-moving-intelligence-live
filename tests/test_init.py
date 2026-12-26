@@ -51,7 +51,7 @@ VOLTAGE = f"sensor.{CAR}_battery_voltage"
 ADDRESS = f"sensor.{CAR}_address"
 CITY = f"sensor.{CAR}_city"
 COUNTRY = f"sensor.{CAR}_country"
-TRIP_START = f"sensor.{CAR}_trip_start"
+TRIP_START = f"sensor.{CAR}_last_trip_start"
 
 
 def state(hass: HomeAssistant, entity_id: str) -> str | None:
@@ -77,7 +77,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
     assert state(hass, f"sensor.{CAR}_heading") == "270"
     # The engine is on, so the trip has not ended.
-    assert state(hass, f"sensor.{CAR}_trip_end") == STATE_UNKNOWN
+    assert state(hass, f"sensor.{CAR}_last_trip_end") == STATE_UNKNOWN
     assert state(hass, CITY) == "Hiddentown"
     assert state(hass, COUNTRY) == "Hiddenland"
     assert state(hass, TRIP_START) == dt_util.utc_from_timestamp(1798199000).isoformat()
@@ -271,7 +271,7 @@ async def test_live_updates(
     assert state(hass, speed) == "0"
     assert state(hass, f"binary_sensor.{CAR}_engine") == "off"
     assert (
-        state(hass, f"sensor.{CAR}_trip_end")
+        state(hass, f"sensor.{CAR}_last_trip_end")
         == dt_util.utc_from_timestamp(1798200000).isoformat()
     )
 

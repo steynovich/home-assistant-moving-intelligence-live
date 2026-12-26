@@ -26,8 +26,8 @@ calls an object.
 | Address | Live | Road, house number if known, and city. On by default, see [Options](#options) |
 | City | Live | Shown and hidden together with the address |
 | Country | Live | Shown and hidden together with the address |
-| Trip start | Live | When the current or last trip started |
-| Trip end | Live | When the last trip ended. Unknown while the engine is on |
+| Last trip start | Live | When the current or last trip started |
+| Last trip end | Live | When the last trip ended. Unknown while the engine is on |
 | Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |

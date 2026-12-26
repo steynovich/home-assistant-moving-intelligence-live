@@ -77,10 +77,10 @@
         "name": "Mileage"
       },
       "trip_end": {
-        "name": "Trip end"
+        "name": "Last trip end"
       },
       "trip_start": {
-        "name": "Trip start"
+        "name": "Last trip start"
       }
     }
   },

@@ -28,6 +28,9 @@ _Avoid_: Position, when only the place is meant
 One journey of a vehicle, from start to end, as recorded by Moving Intelligence. The engine being on doesn't define a trip.
 _Avoid_: Route, ride, journey
 
+**Last trip**:
+The most recent trip of a vehicle, including one still in progress.
+
 **Live**:
 Pushed by Moving Intelligence as soon as a new position arrives there, not fetched at an interval. Live data can still be old, if the tracker hasn't reported for a while.
 _Avoid_: Real-time, current
