@@ -35,7 +35,7 @@ from .test_init import (
 PATH = f"entity/getbatteryvoltage/{VOLVO}"
 OTHER_PATH = f"entity/getbatteryvoltage/{UNNAMED}"
 HEALTH = f"binary_sensor.{CAR}_battery_health"
-OTHER_HEALTH = "binary_sensor.vehicle_1234822_battery_health"
+OTHER_HEALTH = "binary_sensor.vehicle_battery_health"
 BOTH_PERIODIC = {
     "voltage": {
         str(vehicle_id): {"enabled": True, "interval": 5}

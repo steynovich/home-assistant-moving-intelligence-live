@@ -277,6 +277,14 @@ class VoltageSensor(VehicleEntity[VoltageCoordinator], SensorEntity):
             self.hass, self.coordinator.async_refresh(), f"{DOMAIN}_voltage"
         )
 
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep the entity when its ID changes.
+
+        Without this method Home Assistant adds it again, which would give the
+        device the name it had when the entity was created.
+        """
+
     @property
     @override
     def native_value(self) -> float | None:

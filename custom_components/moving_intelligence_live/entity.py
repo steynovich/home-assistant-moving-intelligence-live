@@ -3,20 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, override
+from typing import override
 
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import Position, Vehicle
 from .const import DOMAIN
-from .coordinator import MovingIntelligenceConfigEntry, PositionCoordinator
+from .coordinator import (
+    MovingIntelligenceConfigEntry,
+    PositionCoordinator,
+    VehicleCoordinator,
+    VoltageCoordinator,
+)
 
 
 def unique_id(vehicle_id: int, key: str) -> str:
@@ -38,11 +40,13 @@ def account_device_info(entry: MovingIntelligenceConfigEntry) -> DeviceInfo:
     )
 
 
-def vehicle_device_info(vehicle: Vehicle) -> DeviceInfo:
+def vehicle_device_info(
+    entry: MovingIntelligenceConfigEntry, vehicle: Vehicle
+) -> DeviceInfo:
     """Return the device of a vehicle."""
     return DeviceInfo(
         identifiers={(DOMAIN, str(vehicle.id))},
-        name=vehicle.name,
+        name=entry.runtime_data.vehicles.data.names[vehicle.id],
         manufacturer=vehicle.brand,
         model=vehicle.model,
     )
@@ -77,9 +81,9 @@ def async_add_vehicle_entities(
     entry.async_on_unload(vehicles.async_add_listener(add_new))
 
 
-class VehicleEntity[CoordinatorT: DataUpdateCoordinator[Any]](
-    CoordinatorEntity[CoordinatorT]
-):
+class VehicleEntity[
+    CoordinatorT: VehicleCoordinator | PositionCoordinator | VoltageCoordinator
+](CoordinatorEntity[CoordinatorT]):
     """An entity that belongs to a vehicle."""
 
     _attr_has_entity_name = True
@@ -89,7 +93,7 @@ class VehicleEntity[CoordinatorT: DataUpdateCoordinator[Any]](
         super().__init__(coordinator)
         self.vehicle_id = vehicle.id
         self._attr_unique_id = unique_id(vehicle.id, key)
-        self._attr_device_info = vehicle_device_info(vehicle)
+        self._attr_device_info = vehicle_device_info(coordinator.config_entry, vehicle)
 
 
 class LiveEntity(VehicleEntity[PositionCoordinator]):

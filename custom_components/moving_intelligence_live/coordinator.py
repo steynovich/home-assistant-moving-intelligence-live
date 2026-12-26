@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from functools import cached_property
 import logging
 from typing import Any, override
 
@@ -66,6 +68,19 @@ class AccountData:
     # Kilometres. Vehicles without permission to read the mileage are left out;
     # None means that getting it failed this time.
     mileage: dict[int, float | None]
+
+    @cached_property
+    def names(self) -> dict[int, str]:
+        """Return the name of every vehicle, with its ID if another has the same."""
+        counts = Counter(vehicle.name for vehicle in self.vehicles.values())
+        return {
+            vehicle_id: (
+                f"{vehicle.name} ({vehicle_id})"
+                if counts[vehicle.name] > 1
+                else vehicle.name
+            )
+            for vehicle_id, vehicle in self.vehicles.items()
+        }
 
 
 def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:

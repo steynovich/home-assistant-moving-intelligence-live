@@ -146,4 +146,4 @@ async def test_city_and_country_sensors_removed(
     ]
     assert entry.options == options
     assert hass.states.get(ADDRESS)
-    assert hass.states.get("sensor.vehicle_1234822_address") is None
+    assert hass.states.get("sensor.vehicle_address") is None

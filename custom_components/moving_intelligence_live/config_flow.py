@@ -195,9 +195,10 @@ class VehicleOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             self._vehicle_id = int(user_input[CONF_VEHICLE])
             return await self.async_step_settings()
+        names = self.config_entry.runtime_data.vehicles.data.names
         options = [
-            SelectOptionDict(value=str(vehicle.id), label=vehicle.name)
-            for vehicle in vehicles.values()
+            SelectOptionDict(value=str(vehicle_id), label=names[vehicle_id])
+            for vehicle_id in vehicles
         ]
         return self.async_show_form(
             step_id="init",

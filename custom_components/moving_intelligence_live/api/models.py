@@ -44,9 +44,9 @@ class Vehicle:
 
     @property
     def name(self) -> str:
-        """Return brand, model and id, for example "Volvo XC40 (1234821)"."""
+        """Return brand and model, for example "Volvo XC40"."""
         words = " ".join(word for word in (self.brand, self.model) if word)
-        return f"{words or 'Vehicle'} ({self.id})"
+        return words or "Vehicle"
 
 
 @dataclass(frozen=True, slots=True)

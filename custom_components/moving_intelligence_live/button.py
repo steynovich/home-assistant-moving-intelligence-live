@@ -115,7 +115,7 @@ class ReadVoltageButton(ButtonEntity):
         """Initialize the button."""
         self._coordinator = coordinator
         self._attr_unique_id = unique_id(vehicle.id, KEY_READ_BATTERY_VOLTAGE)
-        self._attr_device_info = vehicle_device_info(vehicle)
+        self._attr_device_info = vehicle_device_info(coordinator.config_entry, vehicle)
 
     @override
     async def async_press(self) -> None:

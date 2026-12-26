@@ -43,7 +43,7 @@ from .fake_server import (
 
 LOGIN = "account/logindtowithlanguage"
 CONTEXT = "account/get-context"
-CAR = "volvo_xc40_1234821"
+CAR = "volvo_xc40"
 TRACKER = f"device_tracker.{CAR}"
 MILEAGE = f"sensor.{CAR}_mileage"
 VOLTAGE = f"sensor.{CAR}_battery_voltage"
@@ -84,14 +84,14 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert float(state(hass, MILEAGE)) == 45678.9
     # Not read by default, and not permitted for the other vehicle.
     assert state(hass, VOLTAGE) == STATE_UNKNOWN
-    assert state(hass, "sensor.vehicle_1234822_mileage") is None
+    assert state(hass, "sensor.vehicle_mileage") is None
     # No position yet.
-    assert state(hass, "device_tracker.vehicle_1234822") == STATE_UNAVAILABLE
+    assert state(hass, "device_tracker.vehicle") == STATE_UNAVAILABLE
 
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), loaded.entry_id)
     assert {device.name for device in devices} == {
-        "Volvo XC40 (1234821)",
-        "Vehicle (1234822)",
+        "Volvo XC40",
+        "Vehicle",
         "Moving Intelligence",
     }
 
@@ -196,18 +196,18 @@ async def test_vehicle_added_and_removed(
     server.vehicles = [vehicles[0], {"id": 5, "brand": "Kia"}]
     server.mileage[5] = {"mileage": 1000}
     await refresh(hass, loaded)
-    assert state(hass, "sensor.kia_5_mileage") is not None
-    assert state(hass, "device_tracker.vehicle_1234822") is None
+    assert state(hass, "sensor.kia_mileage") is not None
+    assert state(hass, "device_tracker.vehicle") is None
 
     server.vehicles = []
     await refresh(hass, loaded)
-    assert state(hass, "sensor.kia_5_mileage") is not None
+    assert state(hass, "sensor.kia_mileage") is not None
 
     # A vehicle that returns is added again.
     server.vehicles = vehicles
     await refresh(hass, loaded)
-    assert state(hass, "device_tracker.vehicle_1234822") is not None
-    assert state(hass, "sensor.kia_5_mileage") is None
+    assert state(hass, "device_tracker.vehicle") is not None
+    assert state(hass, "sensor.kia_mileage") is None
 
 
 async def test_mileage_errors(
@@ -222,7 +222,7 @@ async def test_mileage_errors(
     await refresh(hass, loaded)
     assert state(hass, MILEAGE) == STATE_UNAVAILABLE
     assert state(hass, TRACKER) == "not_home"
-    assert state(hass, "sensor.vehicle_1234822_mileage") is not None
+    assert state(hass, "sensor.vehicle_mileage") is not None
 
     server.mileage[VOLVO] = error(5000)
     await refresh(hass, loaded)
@@ -318,7 +318,7 @@ async def test_address_turned_off(
     await until(lambda: state(hass, TRACKER) == "not_home")
     assert er.async_get(hass).async_get(ADDRESS) is None
     assert state(hass, ADDRESS) is None
-    assert state(hass, "sensor.vehicle_1234822_address") is not None
+    assert state(hass, "sensor.vehicle_address") is not None
 
     hass.config_entries.async_update_entry(loaded, options={})
     assert await hass.config_entries.async_reload(loaded.entry_id)

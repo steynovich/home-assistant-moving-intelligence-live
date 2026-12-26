@@ -24,7 +24,7 @@ from .test_config_flow import _pick
 from .test_init import CAR, TRACKER, refresh, state
 
 PLATE = f"sensor.{CAR}_license_plate"
-OTHER_PLATE = "sensor.vehicle_1234822_license_plate"
+OTHER_PLATE = "sensor.vehicle_license_plate"
 ON = {"show_license_plate": {str(VOLVO): True, str(UNNAMED): True}}
 
 
@@ -161,7 +161,7 @@ async def test_turned_on_and_off(
     registered = er.async_get(hass).async_get(PLATE)
     assert registered.unique_id == f"{VOLVO}_license_plate"
     assert registered.entity_category is EntityCategory.DIAGNOSTIC
-    assert hass.states.get(PLATE).name == "Volvo XC40 (1234821) License plate"
+    assert hass.states.get(PLATE).name == "Volvo XC40 License plate"
 
     result = await async_get_config_entry_diagnostics(hass, entry)
     assert result["vehicles"]["vehicle_1"]["license_plate_shown"] is True

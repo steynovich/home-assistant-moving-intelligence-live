@@ -15,7 +15,6 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import Vehicle
-from .battery import BatteryResults
 from .const import KEY_BATTERY_HEALTH
 from .coordinator import MovingIntelligenceConfigEntry
 from .entity import (
@@ -50,7 +49,7 @@ async def async_setup_entry(
                 ),
                 (
                     KEY_BATTERY_HEALTH,
-                    partial(BatteryHealthSensor, data.battery, vehicle),
+                    partial(BatteryHealthSensor, entry, vehicle),
                 ),
             )
         },
@@ -84,12 +83,12 @@ class BatteryHealthSensor(BinarySensorEntity):
     _attr_translation_key = KEY_BATTERY_HEALTH
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, battery: BatteryResults, vehicle: Vehicle) -> None:
+    def __init__(self, entry: MovingIntelligenceConfigEntry, vehicle: Vehicle) -> None:
         """Initialize the sensor."""
-        self._battery = battery
+        self._battery = entry.runtime_data.battery
         self._vehicle_id = vehicle.id
         self._attr_unique_id = unique_id(vehicle.id, KEY_BATTERY_HEALTH)
-        self._attr_device_info = vehicle_device_info(vehicle)
+        self._attr_device_info = vehicle_device_info(entry, vehicle)
 
     @override
     async def async_added_to_hass(self) -> None:
@@ -101,6 +100,10 @@ class BatteryHealthSensor(BinarySensorEntity):
                 self.async_write_ha_state,
             )
         )
+
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep the entity when its ID changes, like the voltage sensor."""
 
     @property
     @override

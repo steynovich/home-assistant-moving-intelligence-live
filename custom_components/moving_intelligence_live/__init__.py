@@ -40,13 +40,23 @@ async def async_setup_entry(
     battery = await async_get_battery_results(hass, entry.entry_id)
     entry.runtime_data = RuntimeData(client, vehicles, positions, battery)
 
+    @callback
+    def update_devices() -> None:
+        """Remove vehicles that are gone, and give the others their current name."""
+        _async_remove_stale_devices(hass, entry)
+        _async_forget_stale_batteries(entry)
+        _async_rename_devices(hass, entry)
+
+    # Listens before the platforms do, so a vehicle that replaces a removed one
+    # can take over its entity IDs.
+    update_devices()
+    entry.async_on_unload(vehicles.async_add_listener(update_devices))
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     @callback
     def vehicles_updated() -> None:
-        """Remove vehicles that are gone, and keep the websocket token fresh."""
-        _async_remove_stale_devices(hass, entry)
-        _async_forget_stale_batteries(entry)
+        """Keep the websocket token fresh."""
         entry.async_create_background_task(
             hass, positions.stream.async_check_token(), f"{DOMAIN}_check_token"
         )
@@ -98,3 +108,18 @@ def _async_remove_stale_devices(
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
         if not device.identifiers & current:
             registry.async_remove_device(device.id)
+
+
+@callback
+def _async_rename_devices(
+    hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
+) -> None:
+    """Apply names that changed; a name set by the user stays."""
+    names = {
+        (DOMAIN, str(vehicle_id)): name
+        for vehicle_id, name in entry.runtime_data.vehicles.data.names.items()
+    }
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        for identifier in device.identifiers & names.keys():
+            registry.async_update_device(device.id, name=names[identifier])

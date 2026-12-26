@@ -11,8 +11,12 @@ so there is no polling delay.
 
 ## What you get
 
-One device per vehicle, named after its brand, model and Moving Intelligence
-ID, for example "Volvo XC40 (1234821)".
+One device per vehicle, named after its brand and model, for example
+"Volvo XC40". If only one of the two is known, that is the name, and if neither
+is known it is "Vehicle". If several vehicles in your account have the same name,
+each of them gets its Moving Intelligence ID added, for example
+"Volvo XC40 (1234821)" and "Volvo XC40 (1234822)". The ID goes away again when
+the name is no longer shared. A name that you gave a device yourself is kept.
 
 A vehicle can also be a boat, motorcycle or trailer: anything Moving Intelligence
 calls an object.
@@ -41,10 +45,19 @@ two buttons that apply to all vehicles:
 | Refresh vehicles | Gets the list of vehicles and their mileage now, instead of at the next hourly refresh |
 | Reconnect | Replaces the live connection, or retries right away if it is down |
 
-Entity IDs are based on the device name. If you assign the device to an area,
-Home Assistant may put the area first, for example
-`device_tracker.garage_volvo_xc40_1234821`. Check the entity IDs of your vehicle
+Entity IDs are based on the device name, for example `sensor.volvo_xc40_speed`.
+If you assign the device to an area, Home Assistant may put the area first, for
+example `device_tracker.garage_volvo_xc40`. Check the entity IDs of your vehicle
 before you use them in automations.
+
+Entity IDs don't change when the name of a device changes, so they can still
+contain an ID, such as `sensor.volvo_xc40_1234821_speed`. To get new ones, go to
+**Settings > Devices & services > Devices**, select the device, and choose
+**Recreate entity IDs** in the menu.
+
+> [!WARNING]
+> Automations, scripts and dashboards that use the old entity IDs stop working
+> until you change them to the new ones.
 
 Vehicles that are added to or removed from your account are added to or removed
 from Home Assistant within an hour.
@@ -71,7 +84,7 @@ Every part is also an attribute of the sensor. A part that is unknown is `null`.
 To use one part, for example the city, in an automation or template:
 
 ```yaml
-{{ state_attr("sensor.volvo_xc40_1234821_address", "city") }}
+{{ state_attr("sensor.volvo_xc40_address", "city") }}
 ```
 
 The separate City and Country sensors of earlier versions are removed. Use the
@@ -81,7 +94,7 @@ With a template you can put the parts in another order, for example
 `12 Dorpsstraat, Utrecht 3512 AB, Nederland`:
 
 ```yaml
-{% set address = "sensor.volvo_xc40_1234821_address" %}
+{% set address = "sensor.volvo_xc40_address" %}
 {{ [
   [state_attr(address, "house_number"), state_attr(address, "road")] | select | join(" "),
   [state_attr(address, "city"), state_attr(address, "postal_code")] | select | join(" "),
@@ -158,7 +171,7 @@ pause, so they don't drain the battery further. The pause stays after a restart,
 a reload and a change to the options, also when you turn periodic readings off and
 on. To resume, press **Read battery voltage** when the battery is good again: a
 result above 12.0 V resumes the periodic readings at your interval, if they are
-turned on. A lower result keeps them paused. The action
+turned on. A low result keeps them paused. The action
 `homeassistant.update_entity` on the battery voltage sensor reads the voltage
 too, and counts the same as the button. Starting the engine does not resume them,
 because charging raises the voltage and can make a weak battery look fine.
@@ -172,7 +185,7 @@ For example, to get a message when there is a problem:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: binary_sensor.volvo_xc40_1234821_battery_health
+    entity_id: binary_sensor.volvo_xc40_battery_health
     to: "on"
 actions:
   - action: notify.notify
@@ -189,7 +202,7 @@ leaves home:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: device_tracker.volvo_xc40_1234821
+    entity_id: device_tracker.volvo_xc40
     from: "home"
 actions:
   - action: notify.notify
