@@ -23,7 +23,7 @@ calls an object.
 | Speed | Live | |
 | Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still |
 | Engine | Live | On or off |
-| Address | Live | Road, house number if known, and city. On by default, see [Options](#options) |
+| Address | Live | Road, house number, postal code, city and country, see [Address](#address). On by default, see [Options](#options) |
 | City | Live | Shown and hidden together with the address |
 | Country | Live | Shown and hidden together with the address |
 | Last trip start | Live | When the current or last trip started |
@@ -48,6 +48,37 @@ before you use them in automations.
 
 Vehicles that are added to or removed from your account are added to or removed
 from Home Assistant within an hour.
+
+## Address
+
+The state of the Address sensor is the road and house number, the postal code and
+city, and the country, for example `Dorpsstraat 12, 3512 AB Utrecht, Nederland`.
+Parts that Moving Intelligence doesn't send are left out. The order is the same
+for every country, so it doesn't always follow local conventions. The country is
+shown as Moving Intelligence sends it, which is not necessarily in your language.
+
+Every part is also an attribute of the sensor. A part that is unknown is `null`.
+
+| Attribute | Example |
+| --- | --- |
+| `road` | `Dorpsstraat` |
+| `house_number` | `12` |
+| `postal_code` | `3512 AB` |
+| `city` | `Utrecht` |
+| `country` | `Nederland` |
+| `alias` | `Office`, the name of the place. It is not part of the state |
+
+With a template you can put the parts in another order, for example
+`12 Dorpsstraat, Utrecht 3512 AB, Nederland`:
+
+```yaml
+{% set address = "sensor.volvo_xc40_1234821_address" %}
+{{ [
+  [state_attr(address, "house_number"), state_attr(address, "road")] | select | join(" "),
+  [state_attr(address, "city"), state_attr(address, "postal_code")] | select | join(" "),
+  state_attr(address, "country"),
+] | select | join(", ") }}
+```
 
 ## Installation
 
@@ -112,7 +143,8 @@ actions:
 The licence plate and chassis number are not stored in Home Assistant.
 
 Coordinates and addresses are: Home Assistant keeps them in its history, by
-default for 10 days. To prevent that, exclude the device tracker and the
+default for 10 days. That includes the attributes of the address sensor, such as
+the postal code and the name of a place. To prevent that, exclude the device tracker and the
 address, city and country sensors from the [recorder](https://www.home-assistant.io/integrations/recorder/).
 You can also turn off **Show address, city and country** in the [options](#options) of a vehicle.
 Addresses that are already in the history stay there until Home Assistant clears

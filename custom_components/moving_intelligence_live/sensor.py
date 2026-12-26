@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import partial
 from typing import override
@@ -55,6 +55,7 @@ class LiveSensorDescription(SensorEntityDescription):
     """Describes a sensor that reads a field of the position."""
 
     value_fn: Callable[[Position], str | int | datetime | None]
+    attributes_fn: Callable[[Position], dict[str, str | None]] | None = None
 
 
 # These sensors exist only if the address is shown.
@@ -81,19 +82,24 @@ LIVE_SENSORS = (
         value_fn=lambda position: (
             position.address[:MAX_LENGTH_STATE_STATE] if position.address else None
         ),
+        attributes_fn=lambda position: asdict(position.address_parts),
     ),
     LiveSensorDescription(
         key=KEY_CITY,
         translation_key=KEY_CITY,
         value_fn=lambda position: (
-            position.city[:MAX_LENGTH_STATE_STATE] if position.city else None
+            position.address_parts.city[:MAX_LENGTH_STATE_STATE]
+            if position.address_parts.city
+            else None
         ),
     ),
     LiveSensorDescription(
         key=KEY_COUNTRY,
         translation_key=KEY_COUNTRY,
         value_fn=lambda position: (
-            position.country[:MAX_LENGTH_STATE_STATE] if position.country else None
+            position.address_parts.country[:MAX_LENGTH_STATE_STATE]
+            if position.address_parts.country
+            else None
         ),
     ),
     LiveSensorDescription(
@@ -191,6 +197,15 @@ class LiveSensor(LiveEntity, SensorEntity):
         if self.position is None:
             return None
         return self.entity_description.value_fn(self.position)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, str | None] | None:
+        """Return the parts of the value, if it has any."""
+        attributes_fn = self.entity_description.attributes_fn
+        if attributes_fn is None or self.position is None:
+            return None
+        return attributes_fn(self.position)
 
 
 class MileageSensor(VehicleEntity[VehicleCoordinator], SensorEntity):

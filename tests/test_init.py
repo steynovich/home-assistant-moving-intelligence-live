@@ -73,7 +73,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert tracker.attributes["latitude"] == 52.123456
     assert tracker.attributes["longitude"] == 4.654321
     assert state(hass, f"sensor.{CAR}_speed") == "87"
-    assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
+    assert state(hass, ADDRESS) == "Secretstreet, 9999 ZZ Hiddentown, Hiddenland"
     assert state(hass, f"sensor.{CAR}_heading") == "270"
     # The engine is on, so the trip has not ended.
     assert state(hass, f"sensor.{CAR}_last_trip_end") == STATE_UNKNOWN
@@ -331,7 +331,9 @@ async def test_address_turned_off(
 
     hass.config_entries.async_update_entry(loaded, options={})
     assert await hass.config_entries.async_reload(loaded.entry_id)
-    await until(lambda: state(hass, ADDRESS) == "Secretstreet, Hiddentown")
+    await until(
+        lambda: state(hass, ADDRESS) == "Secretstreet, 9999 ZZ Hiddentown, Hiddenland"
+    )
 
 
 async def test_update_entity_action(
@@ -644,6 +646,8 @@ async def test_diagnostics(
         "road": "str",
         "city": "str",
         "country": "str",
+        "postalCode": "str",
+        "alias": "str",
     }
     assert shapes["context"]["contractorDTO"] == {"iban": "str", "<masked>": "int"}
 
@@ -673,7 +677,7 @@ async def test_diagnostics(
         dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     )
     # The address, city and country sensors are the only place for the address.
-    assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
+    assert state(hass, ADDRESS) == "Secretstreet, 9999 ZZ Hiddentown, Hiddenland"
     states = str(
         [
             (item.state, dict(item.attributes))

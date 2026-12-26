@@ -23,6 +23,8 @@ PRIVATE = {
     "road": "Secretstreet",
     "city": "Hiddentown",
     "country": "Hiddenland",
+    "postalCode": "9999 ZZ",
+    "alias": "Secretplace",
     "iban": "NL00BANK0123456789",
     "surname": "Privateperson",
 }
@@ -55,6 +57,8 @@ def make_position(vehicle_id: int = VOLVO, **changes: Any) -> dict[str, Any]:
             "road": PRIVATE["road"],
             "city": PRIVATE["city"],
             "country": PRIVATE["country"],
+            "postalCode": PRIVATE["postalCode"],
+            "alias": PRIVATE["alias"],
         },
         "date": 1798200000,
         "routeStartDate": 1798199000,
