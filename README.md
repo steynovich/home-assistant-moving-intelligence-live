@@ -59,9 +59,10 @@ contain an ID, such as `sensor.volvo_xc40_1234821_speed`. To get new ones, go to
 > until you change them to the new ones.
 
 Vehicles that are added to or removed from your account are added to or removed
-from Home Assistant within an hour. The exception is the last vehicle: an empty
-list of vehicles is more likely a glitch than an account without any, so it is
-ignored. If the last vehicle leaves your account, delete it by hand:
+from Home Assistant within an hour. The exception is when no vehicles are
+left: an empty list is more likely a glitch than an account without any, so it is
+ignored. If the last vehicle leaves your account, delete it by hand, and any others
+that left at the same time:
 
 1. Press **Refresh vehicles** on the Moving Intelligence device, or wait for the
    hourly refresh.
@@ -106,10 +107,11 @@ an [issue](https://github.com/steynovich/home-assistant-moving-intelligence-live
   integration asks for the latest position of each vehicle.
 - **Every hour:** the refresh gets the list of vehicles, their license plates and
   their mileage. Press **Refresh vehicles** to do it right away.
-- **Battery voltage:** only when you press **Read battery voltage**, or at the
-  interval in the [options](#options). With periodic readings on, the voltage is
-  also read when Home Assistant starts and when the options change, unless the
-  readings are [paused](#battery-health).
+- **Battery voltage:** when you press **Read battery voltage** or use the action
+  `homeassistant.update_entity`, or at the interval in the [options](#options).
+  With periodic readings on, the voltage is also read when Home Assistant starts,
+  when the options change and when the vehicle is added, unless the readings are
+  [paused](#battery-health).
 
 ## Location accuracy
 

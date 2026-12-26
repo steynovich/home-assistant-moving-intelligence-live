@@ -83,9 +83,9 @@ async def async_remove_config_entry_device(
     if entry.state is not ConfigEntryState.LOADED:
         return False
     vehicles = entry.runtime_data.vehicles
-    kept = {(DOMAIN, str(vehicle_id)) for vehicle_id in vehicles.listed}
-    kept.add((DOMAIN, account_key(entry)))
-    if device.identifiers & kept:
+    current = {(DOMAIN, str(vehicle_id)) for vehicle_id in vehicles.listed}
+    current.add((DOMAIN, account_key(entry)))
+    if device.identifiers & current:
         return False
     for vehicle_id in list(vehicles.data.vehicles):
         if (DOMAIN, str(vehicle_id)) in device.identifiers:

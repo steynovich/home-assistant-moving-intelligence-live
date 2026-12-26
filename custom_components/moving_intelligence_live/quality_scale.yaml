@@ -14,12 +14,18 @@ rules:
   dependency-transparency:
     status: exempt
     comment: There are no dependencies; the client is part of the integration.
-  docs-actions: done
-  docs-conditions: done
+  docs-actions:
+    status: exempt
+    comment: There are no actions.
+  docs-conditions:
+    status: exempt
+    comment: There are no conditions.
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done
-  docs-triggers: done
+  docs-triggers:
+    status: exempt
+    comment: There are no triggers.
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done
