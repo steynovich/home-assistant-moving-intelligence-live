@@ -31,6 +31,7 @@ calls an object.
 | License plate | Every hour | Off by default, see [Options](#options). Only for vehicles that have one |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
 | Read battery voltage | | Button that reads the battery voltage once |
+| Battery health | After every reading | "Problem" after a reading of 12.0 V or lower, see [Battery health](#battery-health) |
 
 There is also a device for the account, named "Moving Intelligence". It has
 two buttons that apply to all vehicles:
@@ -127,8 +128,8 @@ its own settings:
 > drain the battery of a parked vehicle.
 
 With periodic readings on, the voltage is also read when Home Assistant starts and
-when the options change. With periodic readings off, the last value is not kept
-after a restart.
+when the options change, unless the readings are [paused](#battery-health). The
+last voltage is not kept after a restart or a change to the options.
 
 The battery voltage sensor has the attribute `last_read` ("Last read"): the time
 Home Assistant received the voltage it shows. Moving Intelligence does not say when
@@ -136,6 +137,48 @@ the voltage was measured, so the tracker may have measured it earlier. The
 attribute is not kept in the history, where the time of each state shows
 practically the same. An automation that triggers on any change of the sensor also
 runs when only `last_read` changes.
+
+## Battery health
+
+Every vehicle has a diagnostic sensor "Battery health" that shows "OK" or
+"Problem", also when periodic readings are off. Its attribute `battery_low`
+("Battery low") gives the reason.
+
+| Last reading | Battery health | `battery_low` |
+| --- | --- | --- |
+| None yet | Unknown | `null` |
+| 12.0 V or lower | Problem | `true` |
+| Above 12.0 V | OK | `false` |
+
+A failed reading, or one without a value, changes nothing. The last result is
+kept after a restart.
+
+After one reading of 12.0 V or lower, the periodic readings of that vehicle
+pause, so they don't drain the battery further. The pause stays after a restart,
+a reload and a change to the options, also when you turn periodic readings off and
+on. To resume, press **Read battery voltage** when the battery is good again: a
+result above 12.0 V resumes the periodic readings at your interval, if they are
+turned on. A lower result keeps them paused. The action
+`homeassistant.update_entity` on the battery voltage sensor reads the voltage
+too, and counts the same as the button. Starting the engine does not resume them,
+because charging raises the voltage and can make a weak battery look fine.
+
+A low voltage does not always mean a bad battery: a good battery that is empty
+gives the same result. The limit is made for 12 V batteries, see
+[Known limitations](#known-limitations).
+
+For example, to get a message when there is a problem:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.volvo_xc40_1234821_battery_health
+    to: "on"
+actions:
+  - action: notify.notify
+    data:
+      message: "Check the battery of the car: its voltage is 12.0 V or lower."
+```
 
 ## Actions, triggers and conditions
 
@@ -181,7 +224,8 @@ or its diagnostics.
   vehicle with your account. If that changes, the sensor appears within an hour.
 - **Battery voltage is unavailable.** The tracker may be offline or not support
   it. With periodic readings on, Home Assistant tries again after the interval you
-  chose. Otherwise, press the button to try again.
+  chose. Otherwise, or while the readings are [paused](#battery-health), press the
+  button to try again.
 - **"Temporarily blocked logins".** There were too many failed logins. Wait at
   least 15 minutes.
 
@@ -212,6 +256,8 @@ which can include entity names. Read it before you share it publicly.
   between are missing from the history and do not trigger automations.
 - If two of your accounts share a vehicle, only one of them can add it to the
   same Home Assistant.
+- Periodic readings pause at 12.0 V or lower, for every vehicle. A vehicle with a
+  24 V battery is therefore not protected in time.
 
 ## Removal
 

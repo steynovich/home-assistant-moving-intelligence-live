@@ -39,6 +39,14 @@
   },
   "entity": {
     "binary_sensor": {
+      "battery_health": {
+        "name": "Battery health",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Battery low"
+          }
+        }
+      },
       "engine": {
         "name": "Engine"
       }
@@ -118,7 +126,7 @@
       },
       "settings": {
         "title": "Vehicle settings",
-        "description": "Every battery voltage reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.**",
+        "description": "Every battery voltage reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.** Periodic readings pause at 12.0 V or lower.",
         "data": {
           "show_address": "Show address",
           "show_license_plate": "Show license plate",

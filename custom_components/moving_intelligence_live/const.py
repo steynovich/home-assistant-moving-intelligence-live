@@ -19,6 +19,8 @@ MIN_VOLTAGE_INTERVAL = 1
 MAX_VOLTAGE_INTERVAL = 24 * 60
 
 VEHICLE_UPDATE_INTERVAL = timedelta(hours=1)
+# At this voltage or lower, periodic readings pause.
+LOW_BATTERY_VOLTAGE = 12.0
 # Live entities keep their last value this long after losing the connection.
 CONNECTION_GRACE_PERIOD = timedelta(seconds=60)
 
@@ -27,3 +29,4 @@ KEY_LICENSE_PLATE = "license_plate"
 KEY_MILEAGE = "mileage"
 KEY_BATTERY_VOLTAGE = "battery_voltage"
 KEY_READ_BATTERY_VOLTAGE = "read_battery_voltage"
+KEY_BATTERY_HEALTH = "battery_health"

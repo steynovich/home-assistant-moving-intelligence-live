@@ -1,6 +1,10 @@
 {
   "entity": {
     "binary_sensor": {
+      "battery_health": {
+        "default": "mdi:battery-check",
+        "state": { "on": "mdi:battery-alert" }
+      },
       "engine": { "default": "mdi:engine-off", "state": { "on": "mdi:engine" } }
     },
     "button": {

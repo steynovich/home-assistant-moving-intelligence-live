@@ -50,6 +50,7 @@ async def async_get_config_entry_diagnostics(
             "license_plate_shown": show_license_plate(entry, vehicle.id),
             "voltage_enabled": options[CONF_ENABLED],
             "voltage_interval_minutes": options[CONF_INTERVAL],
+            "voltage_paused": data.battery.is_low(vehicle.id) is True,
             "entities_available": {
                 key.removeprefix(prefix): value
                 for key, value in available.items()

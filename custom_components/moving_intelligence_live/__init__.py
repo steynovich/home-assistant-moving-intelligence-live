@@ -8,6 +8,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import MovingIntelligenceClient
+from .battery import async_get_battery_results, async_remove_battery_results
 from .const import DOMAIN
 from .coordinator import (
     MovingIntelligenceConfigEntry,
@@ -35,7 +36,9 @@ async def async_setup_entry(
     vehicles = VehicleCoordinator(hass, entry, client)
     await vehicles.async_config_entry_first_refresh()
     positions = PositionCoordinator(hass, entry, vehicles)
-    entry.runtime_data = RuntimeData(client, vehicles, positions)
+    # Before the platforms: a low battery must stop the first periodic reading.
+    battery = await async_get_battery_results(hass, entry.entry_id)
+    entry.runtime_data = RuntimeData(client, vehicles, positions, battery)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -43,6 +46,7 @@ async def async_setup_entry(
     def vehicles_updated() -> None:
         """Remove vehicles that are gone, and keep the websocket token fresh."""
         _async_remove_stale_devices(hass, entry)
+        _async_forget_stale_batteries(entry)
         entry.async_create_background_task(
             hass, positions.stream.async_check_token(), f"{DOMAIN}_check_token"
         )
@@ -58,6 +62,26 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a config entry; its background tasks are cancelled by HA."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
+) -> None:
+    """Delete what is stored for an account."""
+    await async_remove_battery_results(hass, entry.entry_id)
+
+
+@callback
+def _async_forget_stale_batteries(entry: MovingIntelligenceConfigEntry) -> None:
+    """Forget the battery of vehicles that are gone."""
+    data = entry.runtime_data
+    vehicles = data.vehicles.data.vehicles
+    if not vehicles:
+        return
+    data.battery.async_keep(vehicles)
+    # A vehicle that returns needs a new coordinator, which is not paused.
+    for vehicle_id in data.voltage.keys() - vehicles.keys():
+        del data.voltage[vehicle_id]
 
 
 @callback
