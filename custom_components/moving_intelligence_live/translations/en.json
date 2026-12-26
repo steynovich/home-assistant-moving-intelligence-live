@@ -39,6 +39,14 @@
   },
   "entity": {
     "binary_sensor": {
+      "battery_health": {
+        "name": "Battery health",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Battery low"
+          }
+        }
+      },
       "engine": {
         "name": "Engine"
       }
@@ -51,7 +59,7 @@
         "name": "Reconnect"
       },
       "refresh_vehicles": {
-        "name": "Refresh vehicle information"
+        "name": "Refresh vehicles"
       }
     },
     "sensor": {
@@ -59,28 +67,30 @@
         "name": "Address"
       },
       "battery_voltage": {
-        "name": "Battery voltage"
-      },
-      "city": {
-        "name": "City"
-      },
-      "country": {
-        "name": "Country"
+        "name": "Battery voltage",
+        "state_attributes": {
+          "last_read": {
+            "name": "Last read"
+          }
+        }
       },
       "heading": {
         "name": "Heading"
       },
       "last_position_update": {
-        "name": "Last position update"
+        "name": "Last position"
+      },
+      "license_plate": {
+        "name": "License plate"
       },
       "mileage": {
         "name": "Mileage"
       },
       "trip_end": {
-        "name": "Trip end"
+        "name": "Last trip end"
       },
       "trip_start": {
-        "name": "Trip start"
+        "name": "Last trip start"
       }
     }
   },
@@ -116,14 +126,16 @@
       },
       "settings": {
         "title": "Vehicle settings",
-        "description": "Every battery voltage reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.**",
+        "description": "Every battery voltage reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.** Periodic readings pause at 12.0 V or lower.",
         "data": {
-          "show_address": "Show address, city and country",
+          "show_address": "Show address",
+          "show_license_plate": "Show license plate",
           "enabled": "Read battery voltage periodically",
           "interval": "Interval"
         },
         "data_description": {
-          "show_address": "Adds sensors with the address, city and country of the vehicle, which Home Assistant keeps in its history. Turning this off removes these sensors.",
+          "show_address": "Adds a sensor with the address of the vehicle, which Home Assistant keeps in its history. Turning this off removes this sensor.",
+          "show_license_plate": "Adds a sensor with the license plate of the vehicle, which Home Assistant keeps in its history. Turning this off removes the sensor.",
           "enabled": "When this is off, the voltage is only read when you press the button of the vehicle.",
           "interval": "Time between readings, from 1 minute to 24 hours (1440 minutes)."
         }

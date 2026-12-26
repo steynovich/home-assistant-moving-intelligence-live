@@ -1,7 +1,7 @@
 """Data returned by the Moving Intelligence client.
 
-Only the fields the integration needs are kept: licence plate and chassis
-number are dropped here on purpose.
+Only the fields the integration needs are kept: the chassis number is dropped
+here on purpose. The license plate is kept for its sensor only.
 """
 
 from __future__ import annotations
@@ -29,6 +29,8 @@ class Vehicle:
     id: int
     brand: str | None
     model: str | None
+    # Not in the repr, so it can't end up in a log by accident.
+    license_plate: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Self:
@@ -37,13 +39,49 @@ class Vehicle:
             id=int(data["id"]),
             brand=_text(data.get("brand")),
             model=_text(data.get("model")),
+            license_plate=_text(data.get("license")),
         )
 
     @property
     def name(self) -> str:
-        """Return brand, model and id, for example "Volvo XC40 (1234821)"."""
+        """Return brand and model, for example "Volvo XC40"."""
         words = " ".join(word for word in (self.brand, self.model) if word)
-        return f"{words or 'Vehicle'} ({self.id})"
+        return words or "Vehicle"
+
+
+@dataclass(frozen=True, slots=True)
+class AddressParts:
+    """The parts of an address, without codes; None when unknown."""
+
+    road: str | None = None
+    house_number: str | None = None
+    postal_code: str | None = None
+    city: str | None = None
+    country: str | None = None
+    # The name of a place; it is not part of the address.
+    alias: str | None = None
+
+    @classmethod
+    def from_api(cls, location: Any) -> Self:
+        """Create the parts from the location of a position message.
+
+        Like in the web app, roads and cities can be lists such as "r:A2|e:Exit|12",
+        where a letter gives the kind of each part.
+        """
+        if not isinstance(location, dict):
+            return cls()
+        road = "/".join(
+            f"({part})" if part.isdecimal() else part
+            for part in _parts(location.get("road"))
+        )
+        return cls(
+            road=road or None,
+            house_number=_plain(location.get("houseNumber")),
+            postal_code=_plain(location.get("postalCode")),
+            city=_first_part(location.get("city")),
+            country=_first_part(location.get("country")),
+            alias=_plain(location.get("alias")),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +91,8 @@ class Position:
     vehicle_id: int
     latitude: float
     longitude: float
+    # Metres; 0 for a GPS position, higher for an estimate.
+    accuracy: int
     speed: int | None
     engine_on: bool | None
     timestamp: datetime | None
@@ -62,8 +102,7 @@ class Position:
     trip_end: datetime | None
     # Not in the repr, so they can't end up in a log by accident.
     address: str | None = field(default=None, repr=False)
-    city: str | None = field(default=None, repr=False)
-    country: str | None = field(default=None, repr=False)
+    address_parts: AddressParts = field(default=AddressParts(), repr=False)
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Self:
@@ -74,6 +113,7 @@ class Position:
             vehicle_id=int(data["entityId"]),
             latitude=data["latitude"] / 1_000_000,
             longitude=data["longitude"] / 1_000_000,
+            accuracy=_accuracy(data.get("radius")),
             speed=data.get("speed"),
             engine_on=engine_on,
             timestamp=_time(data.get("date")),
@@ -81,36 +121,23 @@ class Position:
             trip_start=_time(data.get("routeStartDate")),
             trip_end=None if engine_on else _time(data.get("routeEndDate")),
             address=format_address(location),
-            city=_first_part(location, "city"),
-            country=_first_part(location, "country"),
+            address_parts=AddressParts.from_api(location),
         )
 
 
-def _first_part(location: Any, key: str) -> str | None:
-    """Return the city or country, or None when it is unknown."""
-    if not isinstance(location, dict):
-        return None
-    return next(iter(_parts(location.get(key))), None)
-
-
 def format_address(location: Any) -> str | None:
-    """Return "road number, city", or None when there is no address.
+    """Return "road number, postal code city, country", or None without an address.
 
-    Like in the web app, roads and cities can be lists such as "r:A2|e:Exit|12",
-    where a letter gives the kind of each part.
+    The order is the same for every country.
     """
-    if not isinstance(location, dict):
-        return None
-    road = "/".join(
-        f"({part})" if part.isdecimal() else part
-        for part in _parts(location.get("road"))
+    parts = AddressParts.from_api(location)
+    street = (
+        f"{parts.road} {parts.house_number}"
+        if parts.road and parts.house_number
+        else parts.road
     )
-    number = _text(location.get("houseNumber"))
-    street = f"{road} {number}" if road and number else road
-    return (
-        ", ".join(part for part in (street, _first_part(location, "city")) if part)
-        or None
-    )
+    town = " ".join(part for part in (parts.postal_code, parts.city) if part)
+    return ", ".join(part for part in (street, town, parts.country) if part) or None
 
 
 def shape(value: Any, depth: int = 0) -> Any:
@@ -127,6 +154,12 @@ def shape(value: Any, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [shape(value[0], depth + 1)] if value else []
     return type(value).__name__
+
+
+def _accuracy(radius: Any) -> int:
+    """Return the accuracy in metres; 0 when it is missing or invalid."""
+    # Not isinstance: a bool is an int too.
+    return radius if type(radius) is int and radius > 0 else 0
 
 
 def _heading(points: Any) -> int | None:
@@ -153,6 +186,17 @@ def _heading(points: Any) -> int | None:
 def _time(value: Any) -> datetime | None:
     """Convert a time in seconds; 0 and None mean unknown."""
     return datetime.fromtimestamp(value, UTC) if value else None
+
+
+def _first_part(value: Any) -> str | None:
+    """Return the first part of a city or country, or None when it is unknown."""
+    return next(iter(_parts(value)), None)
+
+
+def _plain(value: Any) -> str | None:
+    """Return a text without codes, or None when there is none."""
+    text = _text(value)
+    return None if text == "null" else text
 
 
 def _parts(value: Any) -> list[str]:

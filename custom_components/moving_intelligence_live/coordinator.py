@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from functools import cached_property
 import logging
 from typing import Any, override
 
@@ -27,14 +29,17 @@ from .api import (
 )
 from .api.client import LOGIN_LOCKOUT
 from .api.errors import NO_PERMISSION
+from .battery import BatteryResults
 from .const import (
     CONF_ENABLED,
     CONF_INTERVAL,
     CONF_SHOW_ADDRESS,
+    CONF_SHOW_LICENSE_PLATE,
     CONF_VOLTAGE,
     CONNECTION_GRACE_PERIOD,
     DEFAULT_VOLTAGE_INTERVAL,
     DOMAIN,
+    LOW_BATTERY_VOLTAGE,
     VEHICLE_UPDATE_INTERVAL,
 )
 
@@ -48,6 +53,7 @@ class RuntimeData:
     client: MovingIntelligenceClient
     vehicles: VehicleCoordinator
     positions: PositionCoordinator
+    battery: BatteryResults
     voltage: dict[int, VoltageCoordinator] = field(default_factory=dict)
 
 
@@ -63,6 +69,19 @@ class AccountData:
     # None means that getting it failed this time.
     mileage: dict[int, float | None]
 
+    @cached_property
+    def names(self) -> dict[int, str]:
+        """Return the name of every vehicle, with its ID if another has the same."""
+        counts = Counter(vehicle.name for vehicle in self.vehicles.values())
+        return {
+            vehicle_id: (
+                f"{vehicle.name} ({vehicle_id})"
+                if counts[vehicle.name] > 1
+                else vehicle.name
+            )
+            for vehicle_id, vehicle in self.vehicles.items()
+        }
+
 
 def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
     """Return the voltage settings of a vehicle, with defaults filled in."""
@@ -74,8 +93,16 @@ def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
 
 
 def show_address(entry: ConfigEntry, vehicle_id: int) -> bool:
-    """Return whether the vehicle shows its address, city and country."""
+    """Return whether the vehicle shows its address."""
     shown: bool = entry.options.get(CONF_SHOW_ADDRESS, {}).get(str(vehicle_id), True)
+    return shown
+
+
+def show_license_plate(entry: ConfigEntry, vehicle_id: int) -> bool:
+    """Return whether the vehicle shows its license plate."""
+    shown: bool = entry.options.get(CONF_SHOW_LICENSE_PLATE, {}).get(
+        str(vehicle_id), False
+    )
     return shown
 
 
@@ -339,7 +366,7 @@ def async_get_voltage_coordinator(
     data = entry.runtime_data
     if vehicle_id not in data.voltage:
         data.voltage[vehicle_id] = VoltageCoordinator(
-            hass, entry, data.client, vehicle_id
+            hass, entry, data.client, data.battery, vehicle_id
         )
     return data.voltage[vehicle_id]
 
@@ -354,24 +381,29 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
         hass: HomeAssistant,
         entry: MovingIntelligenceConfigEntry,
         client: MovingIntelligenceClient,
+        battery: BatteryResults,
         vehicle_id: int,
     ) -> None:
         """Initialize the coordinator."""
         options = voltage_options(entry, vehicle_id)
+        periodic_interval = (
+            timedelta(minutes=options[CONF_INTERVAL]) if options[CONF_ENABLED] else None
+        )
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name="battery voltage",
-            update_interval=(
-                timedelta(minutes=options[CONF_INTERVAL])
-                if options[CONF_ENABLED]
-                else None
-            ),
+            # Paused while the battery is low.
+            update_interval=(None if battery.is_low(vehicle_id) else periodic_interval),
         )
+        self._periodic_interval = periodic_interval
         self.client = client
+        self.battery = battery
         self.vehicle_id = vehicle_id
         self.error_code: int | None = None
+        # When the voltage in data was received.
+        self.last_read: datetime | None = None
 
     @override
     async def _async_update_data(self) -> float | None:
@@ -388,6 +420,12 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
                 error.retry_after = None  # always wait for the next interval
             raise error from err
         self.error_code = None
+        self.last_read = None if voltage is None else utcnow()
+        if voltage is not None:
+            low = voltage <= LOW_BATTERY_VOLTAGE
+            # Set before the next reading is scheduled, which follows this one.
+            self.update_interval = None if low else self._periodic_interval
+            self.battery.async_set(self.vehicle_id, low)
         return voltage
 
     async def async_refresh_now(self) -> None:

@@ -31,7 +31,6 @@ from homeassistant.util import dt as dt_util
 
 from .conftest import Until
 from .fake_server import (
-    ACCOUNT_ID,
     EMAIL,
     PASSWORD,
     PRIVATE,
@@ -44,14 +43,12 @@ from .fake_server import (
 
 LOGIN = "account/logindtowithlanguage"
 CONTEXT = "account/get-context"
-CAR = "volvo_xc40_1234821"
+CAR = "volvo_xc40"
 TRACKER = f"device_tracker.{CAR}"
 MILEAGE = f"sensor.{CAR}_mileage"
 VOLTAGE = f"sensor.{CAR}_battery_voltage"
 ADDRESS = f"sensor.{CAR}_address"
-CITY = f"sensor.{CAR}_city"
-COUNTRY = f"sensor.{CAR}_country"
-TRIP_START = f"sensor.{CAR}_trip_start"
+TRIP_START = f"sensor.{CAR}_last_trip_start"
 
 
 def state(hass: HomeAssistant, entity_id: str) -> str | None:
@@ -74,30 +71,28 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert tracker.attributes["latitude"] == 52.123456
     assert tracker.attributes["longitude"] == 4.654321
     assert state(hass, f"sensor.{CAR}_speed") == "87"
-    assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
+    assert state(hass, ADDRESS) == "Secretstreet, 9999 ZZ Hiddentown, Hiddenland"
     assert state(hass, f"sensor.{CAR}_heading") == "270"
     # The engine is on, so the trip has not ended.
-    assert state(hass, f"sensor.{CAR}_trip_end") == STATE_UNKNOWN
-    assert state(hass, CITY) == "Hiddentown"
-    assert state(hass, COUNTRY) == "Hiddenland"
+    assert state(hass, f"sensor.{CAR}_last_trip_end") == STATE_UNKNOWN
     assert state(hass, TRIP_START) == dt_util.utc_from_timestamp(1798199000).isoformat()
     assert state(hass, f"binary_sensor.{CAR}_engine") == "on"
     assert (
-        state(hass, f"sensor.{CAR}_last_position_update")
+        state(hass, f"sensor.{CAR}_last_position")
         == dt_util.utc_from_timestamp(1798200000).isoformat()
     )
     assert float(state(hass, MILEAGE)) == 45678.9
     # Not read by default, and not permitted for the other vehicle.
     assert state(hass, VOLTAGE) == STATE_UNKNOWN
-    assert state(hass, "sensor.vehicle_1234822_mileage") is None
+    assert state(hass, "sensor.vehicle_mileage") is None
     # No position yet.
-    assert state(hass, "device_tracker.vehicle_1234822") == STATE_UNAVAILABLE
+    assert state(hass, "device_tracker.vehicle") == STATE_UNAVAILABLE
 
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), loaded.entry_id)
     assert {device.name for device in devices} == {
-        "Volvo XC40 (1234821)",
-        "Vehicle (1234822)",
-        f"Moving Intelligence ({ACCOUNT_ID})",
+        "Volvo XC40",
+        "Vehicle",
+        "Moving Intelligence",
     }
 
 
@@ -201,18 +196,18 @@ async def test_vehicle_added_and_removed(
     server.vehicles = [vehicles[0], {"id": 5, "brand": "Kia"}]
     server.mileage[5] = {"mileage": 1000}
     await refresh(hass, loaded)
-    assert state(hass, "sensor.kia_5_mileage") is not None
-    assert state(hass, "device_tracker.vehicle_1234822") is None
+    assert state(hass, "sensor.kia_mileage") is not None
+    assert state(hass, "device_tracker.vehicle") is None
 
     server.vehicles = []
     await refresh(hass, loaded)
-    assert state(hass, "sensor.kia_5_mileage") is not None
+    assert state(hass, "sensor.kia_mileage") is not None
 
     # A vehicle that returns is added again.
     server.vehicles = vehicles
     await refresh(hass, loaded)
-    assert state(hass, "device_tracker.vehicle_1234822") is not None
-    assert state(hass, "sensor.kia_5_mileage") is None
+    assert state(hass, "device_tracker.vehicle") is not None
+    assert state(hass, "sensor.kia_mileage") is None
 
 
 async def test_mileage_errors(
@@ -227,7 +222,7 @@ async def test_mileage_errors(
     await refresh(hass, loaded)
     assert state(hass, MILEAGE) == STATE_UNAVAILABLE
     assert state(hass, TRACKER) == "not_home"
-    assert state(hass, "sensor.vehicle_1234822_mileage") is not None
+    assert state(hass, "sensor.vehicle_mileage") is not None
 
     server.mileage[VOLVO] = error(5000)
     await refresh(hass, loaded)
@@ -271,13 +266,13 @@ async def test_live_updates(
     assert state(hass, speed) == "0"
     assert state(hass, f"binary_sensor.{CAR}_engine") == "off"
     assert (
-        state(hass, f"sensor.{CAR}_trip_end")
+        state(hass, f"sensor.{CAR}_last_trip_end")
         == dt_util.utc_from_timestamp(1798200000).isoformat()
     )
 
     await server.push(make_position(speed=None, engineOn=None, date=None))
     await until(lambda: state(hass, speed) == "unknown")
-    assert state(hass, f"sensor.{CAR}_last_position_update") == "unknown"
+    assert state(hass, f"sensor.{CAR}_last_position") == "unknown"
 
 
 async def test_heading_is_kept(
@@ -306,8 +301,6 @@ async def test_address(
         make_position(location=None, routeStartDate=None, date=1798200001)
     )
     await until(lambda: state(hass, ADDRESS) == STATE_UNKNOWN)
-    assert state(hass, CITY) == STATE_UNKNOWN
-    assert state(hass, COUNTRY) == STATE_UNKNOWN
     assert state(hass, TRIP_START) == STATE_UNKNOWN
     assert state(hass, TRACKER) == "not_home"
     await server.push(make_position(location={"road": "x" * 300}, date=1798200002))
@@ -324,15 +317,14 @@ async def test_address_turned_off(
     assert await hass.config_entries.async_reload(loaded.entry_id)
     await until(lambda: state(hass, TRACKER) == "not_home")
     assert er.async_get(hass).async_get(ADDRESS) is None
-    assert er.async_get(hass).async_get(CITY) is None
-    assert er.async_get(hass).async_get(COUNTRY) is None
     assert state(hass, ADDRESS) is None
-    assert state(hass, CITY) is None
-    assert state(hass, "sensor.vehicle_1234822_address") is not None
+    assert state(hass, "sensor.vehicle_address") is not None
 
     hass.config_entries.async_update_entry(loaded, options={})
     assert await hass.config_entries.async_reload(loaded.entry_id)
-    await until(lambda: state(hass, ADDRESS) == "Secretstreet, Hiddentown")
+    await until(
+        lambda: state(hass, ADDRESS) == "Secretstreet, 9999 ZZ Hiddentown, Hiddenland"
+    )
 
 
 async def test_update_entity_action(
@@ -484,9 +476,8 @@ async def press(hass: HomeAssistant, entity_id: str) -> None:
 
 
 READ_VOLTAGE = f"{CAR}_read_battery_voltage"
-ACCOUNT = f"moving_intelligence_{ACCOUNT_ID}"
-REFRESH = f"{ACCOUNT}_refresh_vehicle_information"
-RECONNECT = f"{ACCOUNT}_reconnect"
+REFRESH = "moving_intelligence_refresh_vehicles"
+RECONNECT = "moving_intelligence_reconnect"
 
 
 async def test_voltage_button(
@@ -646,6 +637,8 @@ async def test_diagnostics(
         "road": "str",
         "city": "str",
         "country": "str",
+        "postalCode": "str",
+        "alias": "str",
     }
     assert shapes["context"]["contractorDTO"] == {"iban": "str", "<masked>": "int"}
 
@@ -674,13 +667,13 @@ async def test_diagnostics(
     registries = str(
         dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     )
-    # The address, city and country sensors are the only place for the address.
-    assert state(hass, ADDRESS) == "Secretstreet, Hiddentown"
+    # The address sensor is the only place for the address.
+    assert state(hass, ADDRESS) == "Secretstreet, 9999 ZZ Hiddentown, Hiddenland"
     states = str(
         [
             (item.state, dict(item.attributes))
             for item in hass.states.async_all()
-            if item.entity_id not in (ADDRESS, CITY, COUNTRY)
+            if item.entity_id != ADDRESS
         ]
     )
     for value in PRIVATE.values():

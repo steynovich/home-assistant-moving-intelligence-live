@@ -11,43 +11,113 @@ so there is no polling delay.
 
 ## What you get
 
-One device per vehicle, named after its brand, model and Moving Intelligence
-ID, for example "Volvo XC40 (1234821)".
+One device per vehicle, named after its brand and model, for example
+"Volvo XC40". If only one of the two is known, that is the name, and if neither
+is known it is "Vehicle". If several vehicles in your account have the same name,
+each of them gets its Moving Intelligence ID added, for example
+"Volvo XC40 (1234821)" and "Volvo XC40 (1234822)". The ID goes away again when
+the name is no longer shared. A name that you gave a device yourself is kept.
 
 A vehicle can also be a boat, motorcycle or trailer: anything Moving Intelligence
 calls an object.
 
 | Entity | Updated | Notes |
 | --- | --- | --- |
-| Device tracker | Live | The location of the vehicle |
+| Device tracker | Live | The location of the vehicle and its accuracy, see [Location accuracy](#location-accuracy) |
 | Speed | Live | |
 | Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still |
 | Engine | Live | On or off |
-| Address | Live | Road, house number if known, and city. On by default, see [Options](#options) |
-| City | Live | Shown and hidden together with the address |
-| Country | Live | Shown and hidden together with the address |
-| Trip start | Live | When the current or last trip started |
-| Trip end | Live | When the last trip ended. Unknown while the engine is on |
-| Last position update | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
+| Address | Live | Road, house number, postal code, city and country, see [Address](#address). On by default, see [Options](#options) |
+| Last trip start | Live | When the current or last trip started |
+| Last trip end | Live | When the last trip ended. Unknown while the engine is on |
+| Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
+| License plate | Every hour | Off by default, see [Options](#options). Only for vehicles that have one |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
 | Read battery voltage | | Button that reads the battery voltage once |
+| Battery health | After every reading | "Problem" after a reading of 12.0 V or lower, see [Battery health](#battery-health) |
 
-There is also a device for the account, named "Moving Intelligence" with the
-account ID. It has two buttons that apply to all vehicles:
+There is also a device for the account, named "Moving Intelligence". It has
+two buttons that apply to all vehicles:
 
 | Button | What it does |
 | --- | --- |
-| Refresh vehicle information | Gets the list of vehicles and their mileage now, instead of at the next hourly refresh |
+| Refresh vehicles | Gets the list of vehicles and their mileage now, instead of at the next hourly refresh |
 | Reconnect | Replaces the live connection, or retries right away if it is down |
 
-Entity IDs are based on the device name. If you assign the device to an area,
-Home Assistant may put the area first, for example
-`device_tracker.garage_volvo_xc40_1234821`. Check the entity IDs of your vehicle
+Entity IDs are based on the device name, for example `sensor.volvo_xc40_speed`.
+If you assign the device to an area, Home Assistant may put the area first, for
+example `device_tracker.garage_volvo_xc40`. Check the entity IDs of your vehicle
 before you use them in automations.
+
+Entity IDs don't change when the name of a device changes, so they can still
+contain an ID, such as `sensor.volvo_xc40_1234821_speed`. To get new ones, go to
+**Settings > Devices & services > Devices**, select the device, and choose
+**Recreate entity IDs** in the menu.
+
+> [!WARNING]
+> Automations, scripts and dashboards that use the old entity IDs stop working
+> until you change them to the new ones.
 
 Vehicles that are added to or removed from your account are added to or removed
 from Home Assistant within an hour.
+
+## Location accuracy
+
+The device tracker has the attribute `gps_accuracy`, in metres. It is normally 0,
+which means that the location comes from GPS. A higher number means that it is an
+estimate, for example because the vehicle is in a garage without GPS reception.
+The vehicle can then be about that many metres away from the location shown, and
+the map draws a circle of that size around it.
+
+> [!NOTE]
+> By default, Home Assistant considers a vehicle to be in a zone as soon as this
+> circle touches the zone. A large estimate can therefore wrongly show a vehicle
+> as home, and trigger automations.
+
+To prevent that, you can turn on **Improved zone presence detection** in
+**Settings > System > Labs**. A vehicle then only enters a zone when the whole
+circle fits inside it. This applies to all your persons and device trackers.
+
+## Address
+
+The state of the Address sensor is the road and house number, the postal code and
+city, and the country, for example `Dorpsstraat 12, 3512 AB Utrecht, Nederland`.
+Parts that Moving Intelligence doesn't send are left out. The order is the same
+for every country, so it doesn't always follow local conventions. The country is
+shown as Moving Intelligence sends it, which is not necessarily in your language.
+
+Every part is also an attribute of the sensor. A part that is unknown is `null`.
+
+| Attribute | Example |
+| --- | --- |
+| `road` | `Dorpsstraat` |
+| `house_number` | `12` |
+| `postal_code` | `3512 AB` |
+| `city` | `Utrecht` |
+| `country` | `Nederland` |
+| `alias` | `Office`, the name of the place. It is not part of the state |
+
+To use one part, for example the city, in an automation or template:
+
+```yaml
+{{ state_attr("sensor.volvo_xc40_address", "city") }}
+```
+
+The separate City and Country sensors of earlier versions are removed. Use the
+`city` and `country` attributes instead.
+
+With a template you can put the parts in another order, for example
+`12 Dorpsstraat, Utrecht 3512 AB, Nederland`:
+
+```yaml
+{% set address = "sensor.volvo_xc40_address" %}
+{{ [
+  [state_attr(address, "house_number"), state_attr(address, "road")] | select | join(" "),
+  [state_attr(address, "city"), state_attr(address, "postal_code")] | select | join(" "),
+  state_attr(address, "country"),
+] | select | join(", ") }}
+```
 
 ## Installation
 
@@ -78,7 +148,8 @@ its own settings:
 
 | Option | Default | Description |
 | --- | --- | --- |
-| Show address, city and country | On | Adds the address, city and country sensors. Turning it off removes them |
+| Show address | On | Adds the address sensor. Turning it off removes it |
+| Show license plate | Off | Adds the license plate sensor. Turning it off removes it |
 | Read battery voltage periodically | Off | When off, the voltage is only read when you press the button |
 | Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
 
@@ -87,8 +158,71 @@ its own settings:
 > drain the battery of a parked vehicle.
 
 With periodic readings on, the voltage is also read when Home Assistant starts and
-when the options change. With periodic readings off, the last value is not kept
-after a restart.
+when the options change, unless the readings are [paused](#battery-health). The
+last voltage is not kept after a restart or a change to the options.
+
+The battery voltage sensor has the attribute `last_read` ("Last read"): the time
+Home Assistant received the voltage it shows. Moving Intelligence does not say when
+the voltage was measured, so the tracker may have measured it earlier. The
+attribute is not kept in the history, where the time of each state shows
+practically the same. An automation that triggers on any change of the sensor also
+runs when only `last_read` changes.
+
+## Battery health
+
+Every vehicle has a diagnostic sensor "Battery health" that shows "OK" or
+"Problem", also when periodic readings are off. Its attribute `battery_low`
+("Battery low") gives the reason.
+
+| Last reading | Battery health | `battery_low` |
+| --- | --- | --- |
+| None yet | Unknown | `null` |
+| 12.0 V or lower | Problem | `true` |
+| Above 12.0 V | OK | `false` |
+
+A failed reading, or one without a value, changes nothing. The last result is
+kept after a restart, and if a vehicle leaves your account and returns.
+
+After one reading of 12.0 V or lower, the periodic readings of that vehicle
+pause, so they don't drain the battery further. The pause stays after a restart,
+a reload and a change to the options, also when you turn periodic readings off and
+on. To resume, press **Read battery voltage** when the battery is good again: a
+result above 12.0 V resumes the periodic readings at your interval, if they are
+turned on. A low result keeps them paused. The action
+`homeassistant.update_entity` on the battery voltage sensor reads the voltage
+too, and counts the same as the button. Starting the engine does not resume them,
+because charging raises the voltage and can make a weak battery look fine.
+
+A low voltage does not always mean a bad battery: a good battery that is empty
+gives the same result. The limit is made for 12 V batteries, see
+[Known limitations](#known-limitations).
+
+For example, to get a message when there is a problem:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.volvo_xc40_battery_health
+    to: "on"
+actions:
+  - action: notify.notify
+    data:
+      message: "Check the battery of the vehicle: its voltage is 12.0 V or lower."
+```
+
+## Languages
+
+The integration is available in English, Dutch and German, and follows the
+language of Home Assistant. Technical details in error messages are always in
+English. Is a translation wrong or unclear? Please open an
+[issue](https://github.com/steynovich/home-assistant-moving-intelligence-live/issues).
+
+This README uses the English entity names and IDs. Entities that are added while
+the system language of Home Assistant is Dutch or German get entity IDs in that
+language, for example `sensor.volvo_xc40_accuspanning` or
+`sensor.volvo_xc40_batteriespannung` instead of
+`sensor.volvo_xc40_battery_voltage`.
+Existing entity IDs do not change when you change the language.
 
 ## Actions, triggers and conditions
 
@@ -99,7 +233,7 @@ leaves home:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: device_tracker.volvo_xc40_1234821
+    entity_id: device_tracker.volvo_xc40
     from: "home"
 actions:
   - action: notify.notify
@@ -109,12 +243,16 @@ actions:
 
 ## Privacy
 
-The licence plate and chassis number are not stored in Home Assistant.
+The license plate is stored in Home Assistant only if **Show license plate** is on
+for the vehicle; it is off by default. Home Assistant keeps it in its history, and
+license plates that are already there stay until Home Assistant clears them. The
+chassis number is never stored.
 
 Coordinates and addresses are: Home Assistant keeps them in its history, by
-default for 10 days. To prevent that, exclude the device tracker and the
-address, city and country sensors from the [recorder](https://www.home-assistant.io/integrations/recorder/).
-You can also turn off **Show address, city and country** in the [options](#options) of a vehicle.
+default for 10 days. That includes the attributes of the address sensor, such as
+the postal code and the name of a place. To prevent that, exclude the device tracker and the
+address sensor from the [recorder](https://www.home-assistant.io/integrations/recorder/).
+You can also turn off **Show address** in the [options](#options) of a vehicle.
 Addresses that are already in the history stay there until Home Assistant clears
 them.
 
@@ -130,7 +268,8 @@ or its diagnostics.
   vehicle with your account. If that changes, the sensor appears within an hour.
 - **Battery voltage is unavailable.** The tracker may be offline or not support
   it. With periodic readings on, Home Assistant tries again after the interval you
-  chose. Otherwise, press the button to try again.
+  chose. Otherwise, or while the readings are [paused](#battery-health), press the
+  button to try again.
 - **"Temporarily blocked logins".** There were too many failed logins. Wait at
   least 15 minutes.
 
@@ -155,8 +294,14 @@ which can include entity names. Read it before you share it publicly.
 
 ## Known limitations
 
+- The integration relies on live data. Positions sent while Home Assistant is
+  offline, or while the live connection is down, are not added later. Once
+  connected again, you get the latest position of each vehicle, but trips in
+  between are missing from the history and do not trigger automations.
 - If two of your accounts share a vehicle, only one of them can add it to the
   same Home Assistant.
+- Periodic readings pause at 12.0 V or lower, for every vehicle. A vehicle with a
+  24 V battery is therefore not protected in time.
 
 ## Removal
 

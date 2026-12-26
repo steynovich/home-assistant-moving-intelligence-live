@@ -1,6 +1,10 @@
 {
   "entity": {
     "binary_sensor": {
+      "battery_health": {
+        "default": "mdi:battery-check",
+        "state": { "on": "mdi:battery-alert" }
+      },
       "engine": { "default": "mdi:engine-off", "state": { "on": "mdi:engine" } }
     },
     "button": {
@@ -14,10 +18,9 @@
     "sensor": {
       "address": { "default": "mdi:map-marker" },
       "battery_voltage": { "default": "mdi:car-battery" },
-      "city": { "default": "mdi:city" },
-      "country": { "default": "mdi:flag" },
       "heading": { "default": "mdi:compass-outline" },
       "last_position_update": { "default": "mdi:map-marker-check" },
+      "license_plate": { "default": "mdi:card-text-outline" },
       "mileage": { "default": "mdi:counter" },
       "trip_end": { "default": "mdi:clock-end" },
       "trip_start": { "default": "mdi:clock-start" }

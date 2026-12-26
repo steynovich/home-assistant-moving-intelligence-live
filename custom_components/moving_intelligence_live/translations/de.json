@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Konto ist bereits konfiguriert",
+      "reauth_successful": "Die erneute Authentifizierung war erfolgreich",
+      "unique_id_mismatch": "Diese Anmeldedaten gehören zu einem anderen Konto. Verwende das Konto, das ursprünglich eingerichtet wurde."
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Die E-Mail-Adresse oder das Passwort ist falsch",
+      "too_many_attempts": "Moving Intelligence hat Anmeldungen nach zu vielen Versuchen vorübergehend gesperrt. Warte mindestens 15 Minuten und versuche es erneut.",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "Moving Intelligence akzeptiert die gespeicherten Anmeldedaten nicht mehr. Gib die aktuellen ein.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse, die du für die Web-App von Moving Intelligence verwendest.",
+          "password": "Das Passwort, das du für die Web-App von Moving Intelligence verwendest."
+        }
+      },
+      "user": {
+        "description": "Melde dich mit deinem Moving-Intelligence-Konto an. Alle Fahrzeuge des Kontos werden hinzugefügt.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse, die du für die Web-App von Moving Intelligence verwendest.",
+          "password": "Das Passwort, das du für die Web-App von Moving Intelligence verwendest. Home Assistant speichert es, um sich erneut anmelden zu können, wenn die Sitzung abläuft."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Batteriezustand",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Batterie schwach"
+          }
+        }
+      },
+      "engine": {
+        "name": "Motor"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Batteriespannung messen"
+      },
+      "reconnect": {
+        "name": "Neu verbinden"
+      },
+      "refresh_vehicles": {
+        "name": "Fahrzeuge aktualisieren"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Adresse"
+      },
+      "battery_voltage": {
+        "name": "Batteriespannung",
+        "state_attributes": {
+          "last_read": {
+            "name": "Letzte Messung"
+          }
+        }
+      },
+      "heading": {
+        "name": "Kurs"
+      },
+      "last_position_update": {
+        "name": "Letzte Position"
+      },
+      "license_plate": {
+        "name": "Nummernschild"
+      },
+      "mileage": {
+        "name": "Kilometerstand"
+      },
+      "trip_end": {
+        "name": "Ende der letzten Fahrt"
+      },
+      "trip_start": {
+        "name": "Beginn der letzten Fahrt"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Moving Intelligence hat die E-Mail-Adresse oder das Passwort abgelehnt"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence hat für dieses Fahrzeug keine Batteriespannung geliefert"
+    },
+    "too_many_attempts": {
+      "message": "Moving Intelligence hat Anmeldungen nach zu vielen Versuchen vorübergehend gesperrt"
+    },
+    "update_failed": {
+      "message": "Fehler bei der Kommunikation mit Moving Intelligence: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "In diesem Konto gibt es keine Fahrzeuge.",
+      "not_loaded": "Die Integration muss laufen, bevor du ihre Optionen ändern kannst."
+    },
+    "step": {
+      "init": {
+        "title": "Fahrzeugeinstellungen",
+        "description": "Jedes Fahrzeug hat eigene Einstellungen.",
+        "data": {
+          "vehicle": "Fahrzeug"
+        },
+        "data_description": {
+          "vehicle": "Das Fahrzeug, dessen Einstellungen du ändern möchtest."
+        }
+      },
+      "settings": {
+        "title": "Fahrzeugeinstellungen",
+        "description": "Bei jeder Messung der Batteriespannung wird möglicherweise der Tracker im Fahrzeug kontaktiert. **Ein kurzes Intervall kann die Batterie eines geparkten Fahrzeugs entladen.** Regelmäßige Messungen pausieren bei 12,0 V oder weniger.",
+        "data": {
+          "show_address": "Adresse anzeigen",
+          "show_license_plate": "Nummernschild anzeigen",
+          "enabled": "Batteriespannung regelmäßig messen",
+          "interval": "Intervall"
+        },
+        "data_description": {
+          "show_address": "Fügt einen Sensor mit der Adresse des Fahrzeugs hinzu, die Home Assistant im Verlauf speichert. Wenn du dies ausschaltest, wird dieser Sensor entfernt.",
+          "show_license_plate": "Fügt einen Sensor mit dem Nummernschild des Fahrzeugs hinzu, das Home Assistant im Verlauf speichert. Wenn du dies ausschaltest, wird der Sensor entfernt.",
+          "enabled": "Wenn dies ausgeschaltet ist, wird die Spannung nur gemessen, wenn du die Taste des Fahrzeugs drückst.",
+          "interval": "Zeit zwischen den Messungen, von 1 Minute bis 24 Stunden (1440 Minuten)."
+        }
+      }
+    }
+  }
+}

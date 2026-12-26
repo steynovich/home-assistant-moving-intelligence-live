@@ -1,9 +1,9 @@
-"""Sensors for live data, mileage and battery voltage."""
+"""Sensors for live data, mileage, battery voltage and the license plate."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import partial
 from typing import override
@@ -33,8 +33,7 @@ from .const import (
     DOMAIN,
     KEY_ADDRESS,
     KEY_BATTERY_VOLTAGE,
-    KEY_CITY,
-    KEY_COUNTRY,
+    KEY_LICENSE_PLATE,
     KEY_MILEAGE,
 )
 from .coordinator import (
@@ -44,6 +43,7 @@ from .coordinator import (
     VoltageCoordinator,
     async_get_voltage_coordinator,
     show_address,
+    show_license_plate,
 )
 from .entity import LiveEntity, VehicleEntity, async_add_vehicle_entities, unique_id
 
@@ -55,10 +55,11 @@ class LiveSensorDescription(SensorEntityDescription):
     """Describes a sensor that reads a field of the position."""
 
     value_fn: Callable[[Position], str | int | datetime | None]
+    attributes_fn: Callable[[Position], dict[str, str | None]] | None = None
 
 
-# These sensors exist only if the address is shown.
-ADDRESS_KEYS = (KEY_ADDRESS, KEY_CITY, KEY_COUNTRY)
+# Sensors of earlier versions; the address sensor has their values as attributes.
+REMOVED_KEYS = ("city", "country")
 
 LIVE_SENSORS = (
     LiveSensorDescription(
@@ -81,20 +82,7 @@ LIVE_SENSORS = (
         value_fn=lambda position: (
             position.address[:MAX_LENGTH_STATE_STATE] if position.address else None
         ),
-    ),
-    LiveSensorDescription(
-        key=KEY_CITY,
-        translation_key=KEY_CITY,
-        value_fn=lambda position: (
-            position.city[:MAX_LENGTH_STATE_STATE] if position.city else None
-        ),
-    ),
-    LiveSensorDescription(
-        key=KEY_COUNTRY,
-        translation_key=KEY_COUNTRY,
-        value_fn=lambda position: (
-            position.country[:MAX_LENGTH_STATE_STATE] if position.country else None
-        ),
+        attributes_fn=lambda position: asdict(position.address_parts),
     ),
     LiveSensorDescription(
         key="trip_start",
@@ -130,12 +118,16 @@ async def async_setup_entry(
         sensors: dict[tuple[int, str], Callable[[], Entity]] = {}
         for vehicle in data.vehicles.data.vehicles.values():
             for description in LIVE_SENSORS:
-                if description.key in ADDRESS_KEYS and not show_address(
+                if description.key == KEY_ADDRESS and not show_address(
                     entry, vehicle.id
                 ):
                     continue
                 sensors[vehicle.id, description.key] = partial(
                     LiveSensor, data.positions, vehicle, description
+                )
+            if vehicle.license_plate and show_license_plate(entry, vehicle.id):
+                sensors[vehicle.id, KEY_LICENSE_PLATE] = partial(
+                    LicensePlateSensor, data.vehicles, vehicle, KEY_LICENSE_PLATE
                 )
             if vehicle.id in data.vehicles.data.mileage:
                 sensors[vehicle.id, KEY_MILEAGE] = partial(
@@ -149,22 +141,38 @@ async def async_setup_entry(
             )
         return sensors
 
-    _async_remove_hidden_addresses(hass, entry)
+    _async_remove_old_sensors(hass, entry)
+    _async_remove_hidden_sensors(hass, entry)
     async_add_vehicle_entities(entry, async_add_entities, wanted)
 
 
 @callback
-def _async_remove_hidden_addresses(
+def _async_remove_old_sensors(
     hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
 ) -> None:
-    """Remove address, city and country sensors that were turned off in the options."""
+    """Remove the sensors that this version no longer has."""
+    registry = er.async_get(hass)
+    suffixes = tuple(f"_{key}" for key in REMOVED_KEYS)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.domain == SENSOR_DOMAIN and entity.unique_id.endswith(suffixes):
+            registry.async_remove(entity.entity_id)
+
+
+@callback
+def _async_remove_hidden_sensors(
+    hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
+) -> None:
+    """Remove address and license plate sensors that are turned off in the options."""
     registry = er.async_get(hass)
     for vehicle_id in entry.runtime_data.vehicles.data.vehicles:
-        if show_address(entry, vehicle_id):
-            continue
-        for key in ADDRESS_KEYS:
-            if entity_id := registry.async_get_entity_id(
-                SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, key)
+        for key, shown in (
+            (KEY_ADDRESS, show_address(entry, vehicle_id)),
+            (KEY_LICENSE_PLATE, show_license_plate(entry, vehicle_id)),
+        ):
+            if not shown and (
+                entity_id := registry.async_get_entity_id(
+                    SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, key)
+                )
             ):
                 registry.async_remove(entity_id)
 
@@ -191,6 +199,35 @@ class LiveSensor(LiveEntity, SensorEntity):
         if self.position is None:
             return None
         return self.entity_description.value_fn(self.position)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, str | None] | None:
+        """Return the parts of the value, if it has any."""
+        attributes_fn = self.entity_description.attributes_fn
+        if attributes_fn is None or self.position is None:
+            return None
+        return attributes_fn(self.position)
+
+
+class LicensePlateSensor(VehicleEntity[VehicleCoordinator], SensorEntity):
+    """The license plate of a vehicle."""
+
+    _attr_translation_key = KEY_LICENSE_PLATE
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return whether the last refresh got a license plate."""
+        return super().available and self.native_value is not None
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        """Return the license plate."""
+        vehicle = self.coordinator.data.vehicles.get(self.vehicle_id)
+        return vehicle.license_plate if vehicle else None
 
 
 class MileageSensor(VehicleEntity[VehicleCoordinator], SensorEntity):
@@ -224,6 +261,8 @@ class VoltageSensor(VehicleEntity[VoltageCoordinator], SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
     _attr_suggested_display_precision = 2
+    # Practically the same as the time of the recorded state.
+    _unrecorded_attributes = frozenset({"last_read"})
 
     @override
     async def async_added_to_hass(self) -> None:
@@ -238,8 +277,22 @@ class VoltageSensor(VehicleEntity[VoltageCoordinator], SensorEntity):
             self.hass, self.coordinator.async_refresh(), f"{DOMAIN}_voltage"
         )
 
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep the entity when its ID changes.
+
+        Without this method Home Assistant adds it again, which would give the
+        device the name it had when the entity was created.
+        """
+
     @property
     @override
     def native_value(self) -> float | None:
         """Return the voltage."""
         return self.coordinator.data
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, datetime | None]:
+        """Return when the voltage was received."""
+        return {"last_read": self.coordinator.last_read}

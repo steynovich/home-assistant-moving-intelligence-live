@@ -202,7 +202,7 @@ def test_shape_depth() -> None:
                 "country": "Nederland",
                 "alias": "Office",
             },
-            "Dorpsstraat, Utrecht",
+            "Dorpsstraat, Utrecht, Nederland",
         ),
         (
             {"road": "r:A2|e:Everdingen|12", "city": "null|m:Vianen"},
@@ -217,7 +217,7 @@ def test_shape_depth() -> None:
     ],
 )
 def test_format_address(location: Any, expected: str | None) -> None:
-    """Addresses are road, house number and city; codes are removed."""
+    """Addresses are road, house number, town and country; codes are removed."""
     assert format_address(location) == expected
 
 

@@ -41,13 +41,19 @@ from .const import (
     CONF_ENABLED,
     CONF_INTERVAL,
     CONF_SHOW_ADDRESS,
+    CONF_SHOW_LICENSE_PLATE,
     CONF_VEHICLE,
     CONF_VOLTAGE,
     DOMAIN,
     MAX_VOLTAGE_INTERVAL,
     MIN_VOLTAGE_INTERVAL,
 )
-from .coordinator import MovingIntelligenceConfigEntry, show_address, voltage_options
+from .coordinator import (
+    MovingIntelligenceConfigEntry,
+    show_address,
+    show_license_plate,
+    voltage_options,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +73,7 @@ CREDENTIALS_SCHEMA = probatio.Schema(
 VEHICLE_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_SHOW_ADDRESS): BooleanSelector(),
+        probatio.Required(CONF_SHOW_LICENSE_PLATE): BooleanSelector(),
         probatio.Required(CONF_ENABLED): BooleanSelector(),
         probatio.Required(CONF_INTERVAL): probatio.All(
             NumberSelector(
@@ -188,9 +195,10 @@ class VehicleOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             self._vehicle_id = int(user_input[CONF_VEHICLE])
             return await self.async_step_settings()
+        names = self.config_entry.runtime_data.vehicles.data.names
         options = [
-            SelectOptionDict(value=str(vehicle.id), label=vehicle.name)
-            for vehicle in vehicles.values()
+            SelectOptionDict(value=str(vehicle_id), label=names[vehicle_id])
+            for vehicle_id in vehicles
         ]
         return self.async_show_form(
             step_id="init",
@@ -207,7 +215,7 @@ class VehicleOptionsFlow(OptionsFlowWithReload):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask whether to show the address, and when to read the voltage."""
+        """Ask what to show, and when to read the voltage."""
         options = self.config_entry.options
         key = str(self._vehicle_id)
         if user_input is not None:
@@ -217,6 +225,10 @@ class VehicleOptionsFlow(OptionsFlowWithReload):
                     CONF_SHOW_ADDRESS: {
                         **options.get(CONF_SHOW_ADDRESS, {}),
                         key: user_input[CONF_SHOW_ADDRESS],
+                    },
+                    CONF_SHOW_LICENSE_PLATE: {
+                        **options.get(CONF_SHOW_LICENSE_PLATE, {}),
+                        key: user_input[CONF_SHOW_LICENSE_PLATE],
                     },
                     CONF_VOLTAGE: {
                         **options.get(CONF_VOLTAGE, {}),
@@ -233,6 +245,9 @@ class VehicleOptionsFlow(OptionsFlowWithReload):
                 VEHICLE_SCHEMA,
                 {
                     CONF_SHOW_ADDRESS: show_address(
+                        self.config_entry, self._vehicle_id
+                    ),
+                    CONF_SHOW_LICENSE_PLATE: show_license_plate(
                         self.config_entry, self._vehicle_id
                     ),
                     **voltage_options(self.config_entry, self._vehicle_id),

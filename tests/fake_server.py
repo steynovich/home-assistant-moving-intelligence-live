@@ -16,13 +16,15 @@ ACCOUNT_ID = 777
 VOLVO = 1234821
 UNNAMED = 1234822
 
-# None of these may ever show up in Home Assistant.
+# None of these may show up in Home Assistant, unless the user asks for it.
 PRIVATE = {
     "license": "AB-123-C",
     "chassisNumber": "YV1PRIVATEVIN0001",
     "road": "Secretstreet",
     "city": "Hiddentown",
     "country": "Hiddenland",
+    "postalCode": "9999 ZZ",
+    "alias": "Secretplace",
     "iban": "NL00BANK0123456789",
     "surname": "Privateperson",
 }
@@ -55,6 +57,8 @@ def make_position(vehicle_id: int = VOLVO, **changes: Any) -> dict[str, Any]:
             "road": PRIVATE["road"],
             "city": PRIVATE["city"],
             "country": PRIVATE["country"],
+            "postalCode": PRIVATE["postalCode"],
+            "alias": PRIVATE["alias"],
         },
         "date": 1798200000,
         "routeStartDate": 1798199000,

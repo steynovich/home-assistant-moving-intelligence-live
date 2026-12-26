@@ -56,3 +56,9 @@ class VehicleTracker(LiveEntity, TrackerEntity):
     def longitude(self) -> float | None:
         """Return the longitude."""
         return self.position.longitude if self.position else None
+
+    @property
+    @override
+    def location_accuracy(self) -> float:
+        """Return the accuracy in metres."""
+        return self.position.accuracy if self.position else 0
