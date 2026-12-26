@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Kontoen er allerede konfigureret",
+      "reauth_successful": "Genautentificering lykkedes",
+      "unique_id_mismatch": "Disse loginoplysninger tilhører en anden konto. Brug den konto, der oprindeligt blev konfigureret."
+    },
+    "error": {
+      "cannot_connect": "Forbindelse mislykkedes",
+      "invalid_auth": "E-mailadressen eller adgangskoden er forkert",
+      "too_many_attempts": "Moving Intelligence har midlertidigt spærret for login efter for mange forsøg. Vent mindst 15 minutter, og prøv igen.",
+      "unknown": "Uventet fejl"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Log ind igen",
+        "description": "Moving Intelligence accepterer ikke længere de gemte loginoplysninger. Indtast de aktuelle.",
+        "data": {
+          "email": "Email",
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "email": "Den e-mailadresse, du bruger til Moving Intelligences webapp.",
+          "password": "Den adgangskode, du bruger til Moving Intelligences webapp."
+        }
+      },
+      "user": {
+        "description": "Log ind med din Moving Intelligence-konto. Alle køretøjer på kontoen tilføjes.",
+        "data": {
+          "email": "Email",
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "email": "Den e-mailadresse, du bruger til Moving Intelligences webapp.",
+          "password": "Den adgangskode, du bruger til Moving Intelligences webapp. Home Assistant gemmer den for at kunne logge ind igen, når sessionen udløber."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Batteritilstand",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Lavt batteriniveau"
+          }
+        }
+      },
+      "engine": {
+        "name": "Motor"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Mål batterispænding"
+      },
+      "reconnect": {
+        "name": "Genopret forbindelse"
+      },
+      "refresh_vehicles": {
+        "name": "Opdater køretøjer"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Adresse"
+      },
+      "battery_voltage": {
+        "name": "Batterispænding",
+        "state_attributes": {
+          "last_read": {
+            "name": "Senest målt"
+          }
+        }
+      },
+      "heading": {
+        "name": "Kurs"
+      },
+      "last_position_update": {
+        "name": "Seneste position"
+      },
+      "license_plate": {
+        "name": "Nummerplade"
+      },
+      "mileage": {
+        "name": "Kilometerstand"
+      },
+      "trip_end": {
+        "name": "Seneste turs afslutning"
+      },
+      "trip_start": {
+        "name": "Seneste turs start"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Moving Intelligence afviste e-mailadressen eller adgangskoden"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence returnerede ingen batterispænding for dette køretøj"
+    },
+    "too_many_attempts": {
+      "message": "Moving Intelligence har midlertidigt spærret for login efter for mange forsøg"
+    },
+    "update_failed": {
+      "message": "Fejl under kommunikation med Moving Intelligence: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "Der er ingen køretøjer på denne konto.",
+      "not_loaded": "Integrationen skal køre, før du kan ændre dens indstillinger."
+    },
+    "step": {
+      "init": {
+        "title": "Indstillinger for køretøj",
+        "description": "Hvert køretøj har sine egne indstillinger.",
+        "data": {
+          "vehicle": "Køretøj"
+        },
+        "data_description": {
+          "vehicle": "Det køretøj, du vil ændre indstillingerne for."
+        }
+      },
+      "settings": {
+        "title": "Indstillinger for køretøj",
+        "description": "Hver måling af batterispændingen kan kontakte trackeren i køretøjet. **Et kort interval kan aflade batteriet i et parkeret køretøj.** Periodiske målinger sættes på pause ved 12,0 V eller derunder.",
+        "data": {
+          "show_address": "Vis adresse",
+          "show_license_plate": "Vis nummerplade",
+          "enabled": "Mål batterispændingen periodisk",
+          "interval": "Interval"
+        },
+        "data_description": {
+          "show_address": "Tilføjer en sensor med køretøjets adresse, som Home Assistant gemmer i historikken. Hvis du slår dette fra, fjernes sensoren.",
+          "show_license_plate": "Tilføjer en sensor med køretøjets nummerplade, som Home Assistant gemmer i historikken. Hvis du slår dette fra, fjernes sensoren.",
+          "enabled": "Når dette er slået fra, måles spændingen kun, når du trykker på køretøjets knap.",
+          "interval": "Tid mellem målinger, fra 1 minut til 24 timer (1440 minutter)."
+        }
+      }
+    }
+  }
+}

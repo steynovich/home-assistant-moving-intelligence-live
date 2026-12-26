@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Kontot är redan konfigurerat",
+      "reauth_successful": "Återautentisering lyckades",
+      "unique_id_mismatch": "De här inloggningsuppgifterna tillhör ett annat konto. Använd kontot som ursprungligen konfigurerades."
+    },
+    "error": {
+      "cannot_connect": "Det gick inte att ansluta",
+      "invalid_auth": "E-postadressen eller lösenordet är fel",
+      "too_many_attempts": "Moving Intelligence har tillfälligt spärrat inloggningar efter för många försök. Vänta minst 15 minuter och försök igen.",
+      "unknown": "Oväntat fel"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Logga in igen",
+        "description": "Moving Intelligence godtar inte längre de sparade inloggningsuppgifterna. Ange de aktuella.",
+        "data": {
+          "email": "E-post",
+          "password": "Lösenord"
+        },
+        "data_description": {
+          "email": "E-postadressen du använder för Moving Intelligences webbapp.",
+          "password": "Lösenordet du använder för Moving Intelligences webbapp."
+        }
+      },
+      "user": {
+        "description": "Logga in med ditt Moving Intelligence-konto. Alla fordon i kontot läggs till.",
+        "data": {
+          "email": "E-post",
+          "password": "Lösenord"
+        },
+        "data_description": {
+          "email": "E-postadressen du använder för Moving Intelligences webbapp.",
+          "password": "Lösenordet du använder för Moving Intelligences webbapp. Home Assistant sparar det för att kunna logga in igen när sessionen går ut."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Batterihälsa",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Låg batterinivå"
+          }
+        }
+      },
+      "engine": {
+        "name": "Motor"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Mät batterispänning"
+      },
+      "reconnect": {
+        "name": "Återanslut"
+      },
+      "refresh_vehicles": {
+        "name": "Uppdatera fordon"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Adress"
+      },
+      "battery_voltage": {
+        "name": "Batterispänning",
+        "state_attributes": {
+          "last_read": {
+            "name": "Senast mätt"
+          }
+        }
+      },
+      "heading": {
+        "name": "Kurs"
+      },
+      "last_position_update": {
+        "name": "Senaste position"
+      },
+      "license_plate": {
+        "name": "Registreringsnummer"
+      },
+      "mileage": {
+        "name": "Mätarställning"
+      },
+      "trip_end": {
+        "name": "Senaste resans slut"
+      },
+      "trip_start": {
+        "name": "Senaste resans start"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Moving Intelligence avvisade e-postadressen eller lösenordet"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence returnerade ingen batterispänning för det här fordonet"
+    },
+    "too_many_attempts": {
+      "message": "Moving Intelligence har tillfälligt spärrat inloggningar efter för många försök"
+    },
+    "update_failed": {
+      "message": "Fel vid kommunikation med Moving Intelligence: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "Det finns inga fordon i det här kontot.",
+      "not_loaded": "Integrationen måste vara igång innan du kan ändra dess alternativ."
+    },
+    "step": {
+      "init": {
+        "title": "Fordonsinställningar",
+        "description": "Varje fordon har sina egna inställningar.",
+        "data": {
+          "vehicle": "Fordon"
+        },
+        "data_description": {
+          "vehicle": "Fordonet som du vill ändra inställningarna för."
+        }
+      },
+      "settings": {
+        "title": "Fordonsinställningar",
+        "description": "Varje mätning av batterispänningen kan kontakta spåraren i fordonet. **Ett kort intervall kan ladda ur batteriet i ett parkerat fordon.** Periodiska mätningar pausas vid 12,0 V eller lägre.",
+        "data": {
+          "show_address": "Visa adress",
+          "show_license_plate": "Visa registreringsnummer",
+          "enabled": "Mät batterispänningen regelbundet",
+          "interval": "Intervall"
+        },
+        "data_description": {
+          "show_address": "Lägger till en sensor med fordonets adress, som Home Assistant sparar i historiken. Om du stänger av detta tas sensorn bort.",
+          "show_license_plate": "Lägger till en sensor med fordonets registreringsnummer, som Home Assistant sparar i historiken. Om du stänger av detta tas sensorn bort.",
+          "enabled": "När detta är avstängt mäts spänningen bara när du trycker på fordonets knapp.",
+          "interval": "Tid mellan mätningar, från 1 minut till 24 timmar (1440 minuter)."
+        }
+      }
+    }
+  }
+}

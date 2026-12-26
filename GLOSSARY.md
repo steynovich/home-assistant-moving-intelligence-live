@@ -66,19 +66,21 @@ _Avoid_: Registration, number plate
 
 These words are only for the translation files. In English, the terms above apply, so "accu" is right in Dutch but still a term to avoid in English.
 
-Address users informally, like Home Assistant does: "je" in Dutch and "du" in German. Use the wording of Home Assistant for common texts. Technical error details, the `{error}` placeholder, stay in English, and so does the fallback name "Vehicle".
+Address users like Home Assistant does. That is formal in French ("vous") and Portuguese ("você" forms), and informal in every other language, such as "je" in Dutch and "du" in German. Use the wording of Home Assistant for common texts. Technical error details, the `{error}` placeholder, stay in English, and so does the fallback name "Vehicle".
 
-| English | Dutch | German |
-| --- | --- | --- |
-| Vehicle | Voertuig | Fahrzeug |
-| Tracker | Tracker | Tracker |
-| Position | Positie | Position |
-| Trip | Rit | Fahrt |
-| Mileage | Kilometerstand | Kilometerstand |
-| Heading | Koers | Kurs |
-| Engine | Motor | Motor |
-| Battery voltage | Accuspanning | Batteriespannung |
-| Reading (of the voltage) | Meting | Messung |
-| Refresh | Vernieuwen | Aktualisieren |
-| License plate | Kenteken | Nummernschild |
-| Battery health | Accuconditie | Batteriezustand |
+Portuguese is that of Portugal, and Norwegian is Bokmål. The Danish, Finnish, French, Italian, Norwegian, Polish, Portuguese, Spanish and Swedish translations have not been checked by a fluent speaker.
+
+| English | Dutch | German | Danish | Finnish | Norwegian | Swedish | French | Italian | Polish | Portuguese | Spanish |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Vehicle | Voertuig | Fahrzeug | Køretøj | Ajoneuvo | Kjøretøy | Fordon | Véhicule | Veicolo | Pojazd | Veículo | Vehículo |
+| Tracker | Tracker | Tracker | Tracker | Paikannin | Sporer | Spårare | Traceur | Localizzatore | Lokalizator | Localizador | Localizador |
+| Position | Positie | Position | Position | Sijainti | Posisjon | Position | Position | Posizione | Pozycja | Posição | Posición |
+| Trip | Rit | Fahrt | Tur | Matka | Tur | Resa | Trajet | Viaggio | Podróż | Viagem | Viaje |
+| Mileage | Kilometerstand | Kilometerstand | Kilometerstand | Matkamittarin lukema | Kilometerstand | Mätarställning | Kilométrage | Chilometraggio | Przebieg | Quilometragem | Kilometraje |
+| Heading | Koers | Kurs | Kurs | Kulkusuunta | Kurs | Kurs | Cap | Direzione | Kurs | Rumo | Rumbo |
+| Engine | Motor | Motor | Motor | Moottori | Motor | Motor | Moteur | Motore | Silnik | Motor | Motor |
+| Battery voltage | Accuspanning | Batteriespannung | Batterispænding | Akun jännite | Batterispenning | Batterispänning | Tension de la batterie | Tensione della batteria | Napięcie akumulatora | Tensão da bateria | Tensión de la batería |
+| Reading (of the voltage) | Meting | Messung | Måling | Mittaus | Måling | Mätning | Mesure | Misurazione | Pomiar | Medição | Medición |
+| Refresh | Vernieuwen | Aktualisieren | Opdatere | Päivittää | Oppdatere | Uppdatera | Actualiser | Aggiornare | Odświeżać | Atualizar | Actualizar |
+| License plate | Kenteken | Nummernschild | Nummerplade | Rekisterinumero | Registreringsnummer | Registreringsnummer | Plaque d'immatriculation | Targa | Numer rejestracyjny | Matrícula | Matrícula |
+| Battery health | Accuconditie | Batteriezustand | Batteritilstand | Akun kunto | Batteritilstand | Batterihälsa | État de la batterie | Stato della batteria | Stan akumulatora | Estado da bateria | Estado de la batería |
