@@ -163,6 +163,9 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             update_interval=VEHICLE_UPDATE_INTERVAL,
         )
         self.client = client
+        # The vehicles in the latest successful response. The data can hold more,
+        # because it keeps them after an empty list.
+        self.listed: frozenset[int] = frozenset()
         # Last error code per vehicle, for diagnostics.
         self.mileage_errors: dict[int, int | None] = {}
 
@@ -172,6 +175,7 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
         known = self.data.vehicles if self.data else {}
         try:
             vehicles = await self.client.get_vehicles()
+            listed = frozenset(vehicles)
             if not vehicles and known:
                 # More likely a glitch than an account that lost every vehicle.
                 _LOGGER.debug("Empty vehicle list ignored")
@@ -190,16 +194,31 @@ class VehicleCoordinator(DataUpdateCoordinator[AccountData]):
             )
         except MovingIntelligenceError as err:
             raise _translated(err) from err
-        return AccountData(
-            vehicles=vehicles,
-            mileage={
-                vehicle_id: mileage
-                for vehicle_id, (supported, mileage) in zip(
-                    vehicles, mileages, strict=True
-                )
-                if supported
-            },
-        )
+        mileage = {
+            vehicle_id: mileage
+            for vehicle_id, (supported, mileage) in zip(vehicles, mileages, strict=True)
+            if supported
+        }
+        if not listed and self.data:
+            # A kept vehicle may have been deleted while this refresh was busy.
+            vehicles = self.data.vehicles
+            mileage = {key: value for key, value in mileage.items() if key in vehicles}
+        self.listed = listed
+        return AccountData(vehicles=vehicles, mileage=mileage)
+
+    @callback
+    def async_forget(self, vehicle_id: int) -> None:
+        """Drop a vehicle that the user deletes."""
+        vehicles = dict(self.data.vehicles)
+        del vehicles[vehicle_id]
+        mileage = dict(self.data.mileage)
+        mileage.pop(vehicle_id, None)
+        # A new object, so the names are worked out again.
+        self.data = AccountData(vehicles=vehicles, mileage=mileage)
+        self.mileage_errors.pop(vehicle_id, None)
+        self.config_entry.runtime_data.voltage.pop(vehicle_id, None)
+        # So the platforms add it again when it returns.
+        self.async_update_listeners()
 
     async def async_refresh_now(self) -> None:
         """Refresh because the user asked for it; raises when it fails."""

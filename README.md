@@ -60,7 +60,17 @@ contain an ID, such as `sensor.volvo_xc40_1234821_speed`. To get new ones, go to
 > until you change them to the new ones.
 
 Vehicles that are added to or removed from your account are added to or removed
-from Home Assistant within an hour.
+from Home Assistant within an hour. The exception is the last vehicle: an empty
+list of vehicles is more likely a glitch than an account without any, so it is
+ignored. If the last vehicle leaves your account, delete it by hand:
+
+1. Press **Refresh vehicles** on the Moving Intelligence device, or wait for the
+   hourly refresh.
+2. Go to **Settings > Devices & services > Devices** and select the vehicle.
+3. Choose **Delete** in the menu.
+
+A vehicle that Moving Intelligence still returns can't be deleted. A deleted
+vehicle that returns to your account is added again.
 
 ### Sensors that are off by default
 
