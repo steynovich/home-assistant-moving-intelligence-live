@@ -5,7 +5,9 @@ rules:
     status: exempt
     comment: There are no actions.
   appropriate-polling: done
-  brands: done
+  brands:
+    status: done
+    comment: The icon is in the brand folder, where custom integrations keep it.
   common-modules: done
   config-flow: done
   config-flow-test-coverage: done
@@ -31,18 +33,42 @@ rules:
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done
-  entity-unavailable: done
+  entity-unavailable:
+    status: done
+    comment: Battery health stays available, because it shows a stored result.
   integration-owner: done
   log-when-unavailable: done
   parallel-updates: done
   reauthentication-flow: done
   test-coverage: done
 
-  # Gold, as far as it was built in from the start
+  # Gold
   devices: done
   diagnostics: done
+  discovery:
+    status: exempt
+    comment: This is a cloud account, with nothing to find on the local network.
+  discovery-update-info:
+    status: exempt
+    comment: This is a cloud account, with nothing to find on the local network.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
   dynamic-devices: done
-  stale-devices: done
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
   exception-translations: done
   icon-translations: done
-  reconfiguration-flow: todo
+  reconfiguration-flow:
+    status: exempt
+    comment: The only settings are credentials, which re-authentication handles.
+  repair-issues:
+    status: exempt
+    comment: There are no problems that a repair would help the user fix.
+  stale-devices: done

@@ -9,6 +9,8 @@ so there is no polling delay.
 > Intelligence, and it uses the undocumented API of their web app. A change on
 > their side can break it at any time.
 
+Built to meet the Gold rules of Home Assistant's Integration Quality Scale (self-assessed, not reviewed by Home Assistant)
+
 ## What you get
 
 One device per vehicle, named after its brand and model, for example
@@ -18,27 +20,24 @@ each of them gets its Moving Intelligence ID added, for example
 "Volvo XC40 (1234821)" and "Volvo XC40 (1234822)". The ID goes away again when
 the name is no longer shared. A name that you gave a device yourself is kept.
 
-A vehicle can also be a boat, motorcycle or trailer: anything Moving Intelligence
-calls an object.
-
-| Entity | Updated | Notes |
-| --- | --- | --- |
-| Device tracker | Live | The location of the vehicle and its accuracy, see [Location accuracy](#location-accuracy) |
-| Speed | Live | |
-| Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still. Off by default, see [below](#sensors-that-are-off-by-default) |
-| Engine | Live | On or off |
-| Address | Live | Road, house number, postal code, city and country, see [Address](#address). On by default, see [Options](#options) |
-| Last trip start | Live | When the current or last trip started |
-| Last trip end | Live | When the last trip ended. Unknown while the engine is on |
-| Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception. Off by default, see [below](#sensors-that-are-off-by-default) |
-| Mileage | Every hour | Only if your subscription and permissions allow it |
-| License plate | Every hour | Off by default, see [Options](#options). Only for vehicles that have one |
-| Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
-| Read battery voltage | | Button that reads the battery voltage once |
-| Battery health | After every reading | "Problem" after a reading of 12.0 V or lower, see [Battery health](#battery-health) |
+| Entity | On by default | Updated | Notes |
+| --- | --- | --- | --- |
+| Device tracker | Yes | Live | The location of the vehicle and its accuracy, see [Location accuracy](#location-accuracy) |
+| Speed | Yes | Live | |
+| Heading | No | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still. See [below](#sensors-that-are-off-by-default) to turn it on |
+| Engine | Yes | Live | On or off |
+| Address | Yes | Live | Road, house number, postal code, city and country, see [Address](#address). Can be turned off in the [options](#options) |
+| Last trip start | Yes | Live | When the current or last trip started |
+| Last trip end | Yes | Live | When the last trip ended. Unknown while the engine is on |
+| Last position | No | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception. See [below](#sensors-that-are-off-by-default) to turn it on |
+| Mileage | Yes | Every hour | Only if your subscription and permissions allow it |
+| License plate | No | Every hour | Turn it on in the [options](#options). Only for vehicles that have one |
+| Battery voltage | Yes | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
+| Read battery voltage | Yes | | Button that reads the battery voltage once |
+| Battery health | Yes | After every reading | "Problem" after a reading of 12.0 V or lower, see [Battery health](#battery-health) |
 
 There is also a device for the account, named "Moving Intelligence". It has
-two buttons that apply to all vehicles:
+two buttons that apply to all vehicles, both on by default:
 
 | Button | What it does |
 | --- | --- |
@@ -79,6 +78,38 @@ so they are off for newly added vehicles. To turn one on, go to
 **Settings > Devices & services > Devices**, select the vehicle, choose the sensor
 in the list of entities that are not shown, open its settings, and turn on
 **Enabled**. It appears after about 30 seconds.
+
+## Use cases
+
+- See on the map where your vehicles are, and where a parked one was left.
+- Get a message or run an automation when a vehicle leaves or arrives.
+- Notice it when the engine starts and nobody should be driving.
+- Keep an eye on the battery of a vehicle that stands still for a long time.
+- Follow the mileage, for example to plan maintenance.
+
+See [Examples](#examples) for automations.
+
+## Supported vehicles
+
+Any vehicle that you can see in the
+[Moving Intelligence web app](https://app.movingintelligence.com) should work. It
+is tested with cars. Motorcycles, boats and trailers should work too, but are
+untested.
+
+Do you use it with another kind of vehicle, or does yours not work? Please tell us in
+an [issue](https://github.com/steynovich/home-assistant-moving-intelligence-live/issues).
+
+## Data updates
+
+- **Live:** Moving Intelligence pushes every new position over the live connection.
+  How often that happens depends on the tracker. After every connection, the
+  integration asks for the latest position of each vehicle.
+- **Every hour:** the refresh gets the list of vehicles, their license plates and
+  their mileage. Press **Refresh vehicles** to do it right away.
+- **Battery voltage:** only when you press **Read battery voltage**, or at the
+  interval in the [options](#options). With periodic readings on, the voltage is
+  also read when Home Assistant starts and when the options change, unless the
+  readings are [paused](#battery-health).
 
 ## Location accuracy
 
@@ -175,9 +206,8 @@ its own settings:
 > A voltage reading may contact the tracker in the vehicle. A short interval can
 > drain the battery of a parked vehicle.
 
-With periodic readings on, the voltage is also read when Home Assistant starts and
-when the options change, unless the readings are [paused](#battery-health). The
-last voltage is not kept after a restart or a change to the options.
+The last voltage is not kept after a restart or a change to the options. See
+[Data updates](#data-updates) for when it is read.
 
 The battery voltage sensor has the attribute `last_read` ("Last read"): the time
 Home Assistant received the voltage it shows. Moving Intelligence does not say when
@@ -245,8 +275,14 @@ Existing entity IDs do not change when you change the language.
 ## Actions, triggers and conditions
 
 The integration does not add its own actions, triggers or conditions. You can
-use its entities in automations, for example to get a message when a vehicle
-leaves home:
+use its entities in automations, as in these examples.
+
+## Examples
+
+Replace the entity IDs with those of your vehicle. There is another example under
+[Battery health](#battery-health).
+
+Get a message when a vehicle leaves home:
 
 ```yaml
 triggers:
@@ -256,7 +292,43 @@ triggers:
 actions:
   - action: notify.notify
     data:
-      message: "The car left home."
+      message: "The vehicle left home."
+```
+
+Get a message when the engine starts while nobody is home. The state of a zone is
+the number of persons in it:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.volvo_xc40_engine
+    from: "off"
+    to: "on"
+conditions:
+  - condition: state
+    entity_id: zone.home
+    state: "0"
+actions:
+  - action: notify.notify
+    data:
+      message: "The engine started while nobody is home."
+```
+
+Get a message when a vehicle has not reported its position for two days. This needs
+the Last position sensor, which you have to
+[turn on](#sensors-that-are-off-by-default) first. A parked vehicle may report
+rarely, so choose a time that fits yours:
+
+```yaml
+triggers:
+  - trigger: template
+    value_template: >
+      {{ now() - states("sensor.volvo_xc40_last_position") | as_datetime(now())
+         > timedelta(days=2) }}
+actions:
+  - action: notify.notify
+    data:
+      message: "The vehicle has not reported its position for two days."
 ```
 
 ## Privacy
