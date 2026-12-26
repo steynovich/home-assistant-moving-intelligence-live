@@ -25,12 +25,12 @@ calls an object.
 | --- | --- | --- |
 | Device tracker | Live | The location of the vehicle and its accuracy, see [Location accuracy](#location-accuracy) |
 | Speed | Live | |
-| Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still |
+| Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still. Off by default, see [below](#sensors-that-are-off-by-default) |
 | Engine | Live | On or off |
 | Address | Live | Road, house number, postal code, city and country, see [Address](#address). On by default, see [Options](#options) |
 | Last trip start | Live | When the current or last trip started |
 | Last trip end | Live | When the last trip ended. Unknown while the engine is on |
-| Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
+| Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception. Off by default, see [below](#sensors-that-are-off-by-default) |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
 | License plate | Every hour | Off by default, see [Options](#options). Only for vehicles that have one |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
@@ -61,6 +61,14 @@ contain an ID, such as `sensor.volvo_xc40_1234821_speed`. To get new ones, go to
 
 Vehicles that are added to or removed from your account are added to or removed
 from Home Assistant within an hour.
+
+### Sensors that are off by default
+
+Heading and Last position can change with every position, and few people need them,
+so they are off for newly added vehicles. To turn one on, go to
+**Settings > Devices & services > Devices**, select the vehicle, choose the sensor
+in the list of entities that are not shown, open its settings, and turn on
+**Enabled**. It appears after about 30 seconds.
 
 ## Location accuracy
 

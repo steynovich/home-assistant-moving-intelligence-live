@@ -63,6 +63,7 @@ async def refresh(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     """All entities show the data of the server."""
     assert er.async_get(hass).async_get(TRACKER).entity_category is None
@@ -248,6 +249,7 @@ async def test_rejected_during_mileage(
     assert len(hass.config_entries.flow.async_progress()) == 1
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_live_updates(
     hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
 ) -> None:
@@ -275,6 +277,7 @@ async def test_live_updates(
     assert state(hass, f"sensor.{CAR}_last_position") == "unknown"
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_heading_is_kept(
     hass: HomeAssistant, server: FakeServer, loaded: MockConfigEntry, until: Until
 ) -> None:
