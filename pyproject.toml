@@ -1,6 +1,6 @@
 [project]
 name = "home-assistant-moving-intelligence-live"
-version = "0.2.0"
+version = "0.3.0"
 description = "Live vehicle locations from Moving Intelligence in Home Assistant"
 readme = "README.md"
 license = "MIT"
