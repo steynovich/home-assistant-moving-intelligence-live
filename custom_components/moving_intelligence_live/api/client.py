@@ -70,10 +70,10 @@ class MovingIntelligenceClient:
             raise InvalidCredentialsError
         if self._locked_until and datetime.now(UTC) < self._locked_until:
             raise TooManyAttemptsError
-        # Only the token of this login counts, not a leftover of an earlier one.
+        # An old token must not be sent with the login, or be used if it fails.
         self.token = self.token_expires = None
         try:
-            data = await self._post(
+            data, token = await self._send(
                 "account/logindtowithlanguage",
                 "login",
                 {
@@ -95,8 +95,9 @@ class MovingIntelligenceClient:
             account = Account(id=int(data["id"]))
         except KeyError, TypeError, ValueError:
             raise ApiConnectionError("unexpected login response") from None
-        if not self.token:
+        if not token:
             raise ApiConnectionError("no token in login response")
+        self._store_token(token)
         self.login_count += 1
         _LOGGER.debug("Logged in, token expires at %s", self.token_expires)
         return account
@@ -159,8 +160,23 @@ class MovingIntelligenceClient:
             if self.login_count == login_count:
                 await self.login()
 
-    async def _post(self, path: str, name: str, body: Any = None) -> Any:
-        """Send one request and return the decoded body.
+    async def _post(self, path: str, name: str) -> Any:
+        """Send one request, keep a renewed token and return the decoded body."""
+        data, token = await self._send(path, name)
+        if token:
+            # Like the web app: any response can contain a renewed token.
+            self._store_token(token)
+        return data
+
+    def _store_token(self, token: str) -> None:
+        """Use this token from now on."""
+        self.token = token
+        self.token_expires = _token_expiry(token)
+
+    async def _send(
+        self, path: str, name: str, body: Any = None
+    ) -> tuple[Any, str | None]:
+        """Send one request and return the decoded body and the token, if any.
 
         The name is used in logs, because the path can contain a vehicle id.
         """
@@ -209,11 +225,7 @@ class MovingIntelligenceClient:
             if code is None:
                 raise ApiConnectionError(f"unexpected response (HTTP {status})")
             raise ApiError(code)
-        if token:
-            # Like the web app: any response can contain a renewed token.
-            self.token = token
-            self.token_expires = _token_expiry(token)
-        return data
+        return data, token
 
 
 def _token_expiry(token: str) -> datetime | None:

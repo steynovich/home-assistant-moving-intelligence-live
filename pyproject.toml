@@ -35,6 +35,13 @@ source = ["custom_components/moving_intelligence_live"]
 python_version = "3.14"
 files = ["custom_components/moving_intelligence_live"]
 strict = true
+warn_unreachable = true
+enable_error_code = [
+  "deprecated",
+  "ignore-without-code",
+  "redundant-self",
+  "truthy-iterable",
+]
 follow_imports = "silent"
 
 [tool.ruff]

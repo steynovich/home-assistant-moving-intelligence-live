@@ -9,7 +9,7 @@ so there is no polling delay.
 > Intelligence, and it uses the undocumented API of their web app. A change on
 > their side can break it at any time.
 
-Built to meet the Gold rules of Home Assistant's Integration Quality Scale (self-assessed, not reviewed by Home Assistant)
+Built to meet the Platinum rules of Home Assistant's Integration Quality Scale (self-assessed, not reviewed by Home Assistant)
 
 ## What you get
 

@@ -80,6 +80,8 @@ class FakeServer:
         self.account_id: Any = ACCOUNT_ID
         self.token_lifetime = 720 * 3600.0
         self.tokens: set[str] = set()
+        # Whether the next response replaces the token.
+        self.renew_token = False
         self.calls: Counter[str] = Counter()
         self.overrides: dict[str, Any] = {}
         self.vehicles: list[dict[str, Any]] = [
@@ -127,15 +129,29 @@ class FakeServer:
             body = await request.json()
             if body["email"] != EMAIL or body["password"] != self.password:
                 return web.json_response(error(5005))
-            self.serial += 1
-            token = make_token(self.serial, self.token_lifetime)
-            self.tokens.add(token)
+            token = self.issue_token()
             return web.json_response(
                 {"id": self.account_id, "surname": PRIVATE["surname"]},
                 headers={"Authorization": token},
             )
         if request.headers.get("Authorization") not in self.tokens:
             return web.json_response(error(5001))
+        response = self.answer(path)
+        if self.renew_token:
+            self.renew_token = False
+            self.tokens.clear()
+            response.headers["Authorization"] = self.issue_token()
+        return response
+
+    def issue_token(self) -> str:
+        """Return a new token that the server accepts."""
+        self.serial += 1
+        token = make_token(self.serial, self.token_lifetime)
+        self.tokens.add(token)
+        return token
+
+    def answer(self, path: str) -> web.Response:
+        """Answer a REST request that has a valid token."""
         if path == "account/get-context":
             return web.json_response(
                 {

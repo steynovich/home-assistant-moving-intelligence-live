@@ -83,7 +83,9 @@ class AccountData:
         }
 
 
-def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
+def voltage_options(
+    entry: MovingIntelligenceConfigEntry, vehicle_id: int
+) -> dict[str, Any]:
     """Return the voltage settings of a vehicle, with defaults filled in."""
     return {
         CONF_ENABLED: False,
@@ -92,13 +94,13 @@ def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
     }
 
 
-def show_address(entry: ConfigEntry, vehicle_id: int) -> bool:
+def show_address(entry: MovingIntelligenceConfigEntry, vehicle_id: int) -> bool:
     """Return whether the vehicle shows its address."""
     shown: bool = entry.options.get(CONF_SHOW_ADDRESS, {}).get(str(vehicle_id), True)
     return shown
 
 
-def show_license_plate(entry: ConfigEntry, vehicle_id: int) -> bool:
+def show_license_plate(entry: MovingIntelligenceConfigEntry, vehicle_id: int) -> bool:
     """Return whether the vehicle shows its license plate."""
     shown: bool = entry.options.get(CONF_SHOW_LICENSE_PLATE, {}).get(
         str(vehicle_id), False

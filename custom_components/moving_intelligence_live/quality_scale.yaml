@@ -78,3 +78,10 @@ rules:
     status: exempt
     comment: There are no problems that a repair would help the user fix.
   stale-devices: done
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: There are no external dependencies; the client is part of the integration and is async.
+  inject-websession: done
+  strict-typing: done

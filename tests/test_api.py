@@ -27,7 +27,15 @@ from custom_components.moving_intelligence_live.api.models import (
     shape,
 )
 
-from .fake_server import EMAIL, PASSWORD, VOLVO, FakeServer, error, make_position
+from .fake_server import (
+    ACCOUNT_ID,
+    EMAIL,
+    PASSWORD,
+    VOLVO,
+    FakeServer,
+    error,
+    make_position,
+)
 
 LOGIN = "account/logindtowithlanguage"
 CONTEXT = "account/get-context"
@@ -90,6 +98,30 @@ async def test_token_replaced_before_it_expires(
     await client.get_vehicles()
     await client.get_vehicles()
     assert server.calls[LOGIN] == 2
+
+
+async def test_token_of_invalid_login_is_not_kept(
+    server: FakeServer, client: MovingIntelligenceClient
+) -> None:
+    """A login response without a valid account ID does not count as a login."""
+    server.account_id = None
+    with pytest.raises(ApiConnectionError):
+        await client.get_vehicles()
+    assert client.token is None
+
+    server.account_id = ACCOUNT_ID
+    assert await client.get_vehicles()
+    assert server.calls[LOGIN] == 2
+
+
+async def test_renewed_token_is_used(
+    server: FakeServer, client: MovingIntelligenceClient
+) -> None:
+    """Any response can replace the token, without a new login."""
+    server.renew_token = True
+    await client.get_vehicles()
+    assert await client.get_vehicles()
+    assert server.calls[LOGIN] == 1
 
 
 async def test_token_stays_invalid(
