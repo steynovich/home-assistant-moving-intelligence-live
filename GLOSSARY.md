@@ -57,3 +57,24 @@ _Avoid_: Accu, drive battery
 **License plate**:
 The text on the plate of a vehicle that identifies it on the road, as Moving Intelligence has it. Not every vehicle has one. It doesn't identify a vehicle in Home Assistant.
 _Avoid_: Registration, number plate
+
+## Translations
+
+These words are only for the translation files. In English, the terms above apply, so "accu" is right in Dutch but still a term to avoid in English.
+
+Address users informally, like Home Assistant does: "je" in Dutch. Use the wording of Home Assistant for common texts. Technical error details, the `{error}` placeholder, stay in English, and so does the fallback name "Vehicle".
+
+| English | Dutch |
+| --- | --- |
+| Vehicle | Voertuig |
+| Tracker | Tracker |
+| Position | Positie |
+| Trip | Rit |
+| Mileage | Kilometerstand |
+| Heading | Koers |
+| Engine | Motor |
+| Battery voltage | Accuspanning |
+| Reading (of the voltage) | Meting |
+| Refresh | Vernieuwen |
+| License plate | Kenteken |
+| Battery health | Accuconditie |

@@ -193,6 +193,16 @@ actions:
       message: "Check the battery of the car: its voltage is 12.0 V or lower."
 ```
 
+## Languages
+
+The integration is available in English and Dutch, and follows the language of
+Home Assistant. Technical details in error messages are always in English.
+
+This README uses the English entity names and IDs. Entities that are added while
+the system language of Home Assistant is Dutch get Dutch entity IDs, for example
+`sensor.volvo_xc40_accuspanning` instead of `sensor.volvo_xc40_battery_voltage`.
+Existing entity IDs do not change when you change the language.
+
 ## Actions, triggers and conditions
 
 The integration does not add its own actions, triggers or conditions. You can

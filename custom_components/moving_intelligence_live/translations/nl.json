@@ -1,0 +1,145 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Account is al geconfigureerd",
+      "reauth_successful": "Herauthenticatie geslaagd",
+      "unique_id_mismatch": "Deze inloggegevens horen bij een ander account. Gebruik het account dat oorspronkelijk is ingesteld."
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken",
+      "invalid_auth": "Het e-mailadres of wachtwoord is onjuist",
+      "too_many_attempts": "Moving Intelligence heeft inloggen tijdelijk geblokkeerd na te veel pogingen. Wacht minstens 15 minuten en probeer het opnieuw.",
+      "unknown": "Onverwachte fout"
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Log opnieuw in",
+        "description": "Moving Intelligence accepteert de opgeslagen inloggegevens niet meer. Vul de huidige in.",
+        "data": {
+          "email": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "email": "Het e-mailadres dat je gebruikt voor de webapp van Moving Intelligence.",
+          "password": "Het wachtwoord dat je gebruikt voor de webapp van Moving Intelligence."
+        }
+      },
+      "user": {
+        "description": "Log in met je Moving Intelligence-account. Alle voertuigen in het account worden toegevoegd.",
+        "data": {
+          "email": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "email": "Het e-mailadres dat je gebruikt voor de webapp van Moving Intelligence.",
+          "password": "Het wachtwoord dat je gebruikt voor de webapp van Moving Intelligence. Home Assistant slaat het op, zodat het opnieuw kan inloggen als de sessie verloopt."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "battery_health": {
+        "name": "Accuconditie",
+        "state_attributes": {
+          "battery_low": {
+            "name": "Accu bijna leeg"
+          }
+        }
+      },
+      "engine": {
+        "name": "Motor"
+      }
+    },
+    "button": {
+      "read_battery_voltage": {
+        "name": "Accuspanning meten"
+      },
+      "reconnect": {
+        "name": "Opnieuw verbinden"
+      },
+      "refresh_vehicles": {
+        "name": "Voertuigen vernieuwen"
+      }
+    },
+    "sensor": {
+      "address": {
+        "name": "Adres"
+      },
+      "battery_voltage": {
+        "name": "Accuspanning",
+        "state_attributes": {
+          "last_read": {
+            "name": "Laatste meting"
+          }
+        }
+      },
+      "heading": {
+        "name": "Koers"
+      },
+      "last_position_update": {
+        "name": "Laatste positie"
+      },
+      "license_plate": {
+        "name": "Kenteken"
+      },
+      "mileage": {
+        "name": "Kilometerstand"
+      },
+      "trip_end": {
+        "name": "Einde laatste rit"
+      },
+      "trip_start": {
+        "name": "Begin laatste rit"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Moving Intelligence heeft het e-mailadres of wachtwoord geweigerd"
+    },
+    "no_voltage": {
+      "message": "Moving Intelligence gaf geen accuspanning voor dit voertuig"
+    },
+    "too_many_attempts": {
+      "message": "Moving Intelligence heeft inloggen tijdelijk geblokkeerd na te veel pogingen"
+    },
+    "update_failed": {
+      "message": "Fout in de communicatie met Moving Intelligence: {error}"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_vehicles": "Er zijn geen voertuigen in dit account.",
+      "not_loaded": "De integratie moet actief zijn voordat je de opties kunt wijzigen."
+    },
+    "step": {
+      "init": {
+        "title": "Voertuiginstellingen",
+        "description": "Elk voertuig heeft eigen instellingen.",
+        "data": {
+          "vehicle": "Voertuig"
+        },
+        "data_description": {
+          "vehicle": "Het voertuig waarvan je de instellingen wilt wijzigen."
+        }
+      },
+      "settings": {
+        "title": "Voertuiginstellingen",
+        "description": "Bij elke meting van de accuspanning kan er contact worden gemaakt met de tracker in het voertuig. **Een kort interval kan de accu van een geparkeerd voertuig leegtrekken.** Periodieke metingen pauzeren bij 12,0 V of lager.",
+        "data": {
+          "show_address": "Adres tonen",
+          "show_license_plate": "Kenteken tonen",
+          "enabled": "Accuspanning periodiek meten",
+          "interval": "Interval"
+        },
+        "data_description": {
+          "show_address": "Voegt een sensor toe met het adres van het voertuig, dat Home Assistant in de geschiedenis bewaart. Als je dit uitzet, wordt deze sensor verwijderd.",
+          "show_license_plate": "Voegt een sensor toe met het kenteken van het voertuig, dat Home Assistant in de geschiedenis bewaart. Als je dit uitzet, wordt de sensor verwijderd.",
+          "enabled": "Als dit uit staat, wordt de spanning alleen gemeten als je op de knop van het voertuig drukt.",
+          "interval": "Tijd tussen metingen, van 1 minuut tot 24 uur (1440 minuten)."
+        }
+      }
+    }
+  }
+}
