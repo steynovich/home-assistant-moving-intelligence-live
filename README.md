@@ -84,7 +84,7 @@ in the list of entities that are not shown, open its settings, and turn on
 
 - See on the map where your vehicles are, and where a parked one was left.
 - Get a message or run an automation when a vehicle leaves or arrives.
-- Notice it when the engine starts and nobody should be driving.
+- Get a message when the engine starts while nobody should be driving.
 - Keep an eye on the battery of a vehicle that stands still for a long time.
 - Follow the mileage, for example to plan maintenance.
 
@@ -97,8 +97,8 @@ Any vehicle that you can see in the
 is tested with cars. Motorcycles, boats and trailers should work too, but are
 untested.
 
-Do you use it with another kind of vehicle, or does yours not work? Please tell us in
-an [issue](https://github.com/steynovich/home-assistant-moving-intelligence-live/issues).
+If you use it with another kind of vehicle, or if yours doesn't work, please open an
+[issue](https://github.com/steynovich/home-assistant-moving-intelligence-live/issues).
 
 ## Data updates
 
@@ -236,7 +236,9 @@ kept after a restart, and if a vehicle leaves your account and returns.
 After one reading of 12.0 V or lower, the periodic readings of that vehicle
 pause, so they don't drain the battery further. The pause stays after a restart,
 a reload and a change to the options, also when you turn periodic readings off and
-on. To resume, press **Read battery voltage** when the battery is good again: a
+on.
+
+To resume, press **Read battery voltage** when the battery is good again: a
 result above 12.0 V resumes the periodic readings at your interval, if they are
 turned on. A low result keeps them paused. The action
 `homeassistant.update_entity` on the battery voltage sensor reads the voltage
@@ -264,7 +266,7 @@ actions:
 
 The integration is available in English, Dutch and German, and follows the
 language of Home Assistant. Technical details in error messages are always in
-English. Is a translation wrong or unclear? Please open an
+English. If a translation is wrong or unclear, please open an
 [issue](https://github.com/steynovich/home-assistant-moving-intelligence-live/issues).
 
 This README uses the English entity names and IDs. Entities that are added while
@@ -277,7 +279,7 @@ Existing entity IDs do not change when you change the language.
 ## Actions, triggers and conditions
 
 The integration does not add its own actions, triggers or conditions. You can
-use its entities in automations, as in these examples.
+use its entities in automations, as in the examples below.
 
 ## Examples
 
@@ -340,10 +342,10 @@ for the vehicle; it is off by default. Home Assistant keeps it in its history, a
 license plates that are already there stay until Home Assistant clears them. The
 chassis number is never stored.
 
-Coordinates and addresses are: Home Assistant keeps them in its history, by
+Coordinates and addresses are stored. Home Assistant keeps them in its history, by
 default for 10 days. That includes the attributes of the address sensor, such as
-the postal code and the name of a place. To prevent that, exclude the device tracker and the
-address sensor from the [recorder](https://www.home-assistant.io/integrations/recorder/).
+the postal code and the name of a place. To prevent that, exclude the device
+tracker and the address sensor from the [recorder](https://www.home-assistant.io/integrations/recorder/).
 You can also turn off **Show address** in the [options](#options) of a vehicle.
 Addresses that are already in the history stay there until Home Assistant clears
 them.
