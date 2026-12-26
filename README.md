@@ -155,6 +155,10 @@ which can include entity names. Read it before you share it publicly.
 
 ## Known limitations
 
+- The integration relies on live data. Positions sent while Home Assistant is
+  offline, or while the live connection is down, are not added later. Once
+  connected again, you get the latest position of each vehicle, but trips in
+  between are missing from the history and do not trigger automations.
 - If two of your accounts share a vehicle, only one of them can add it to the
   same Home Assistant.
 
