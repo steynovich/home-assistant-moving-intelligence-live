@@ -23,7 +23,7 @@ calls an object.
 
 | Entity | Updated | Notes |
 | --- | --- | --- |
-| Device tracker | Live | The location of the vehicle |
+| Device tracker | Live | The location of the vehicle and its accuracy, see [Location accuracy](#location-accuracy) |
 | Speed | Live | |
 | Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still |
 | Engine | Live | On or off |
@@ -61,6 +61,23 @@ contain an ID, such as `sensor.volvo_xc40_1234821_speed`. To get new ones, go to
 
 Vehicles that are added to or removed from your account are added to or removed
 from Home Assistant within an hour.
+
+## Location accuracy
+
+The device tracker has the attribute `gps_accuracy`, in metres. It is normally 0,
+which means that the location comes from GPS. A higher number means that it is an
+estimate, for example because the vehicle is in a garage without GPS reception.
+The vehicle can then be about that many metres away from the location shown, and
+the map draws a circle of that size around it.
+
+> [!NOTE]
+> By default, Home Assistant considers a vehicle to be in a zone as soon as this
+> circle touches the zone. A large estimate can therefore wrongly show a vehicle
+> as home, and trigger automations.
+
+To prevent that, you can turn on **Improved zone presence detection** in
+**Settings > System > Labs**. A vehicle then only enters a zone when the whole
+circle fits inside it. This applies to all your persons and device trackers.
 
 ## Address
 

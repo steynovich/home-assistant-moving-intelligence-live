@@ -91,6 +91,8 @@ class Position:
     vehicle_id: int
     latitude: float
     longitude: float
+    # Metres; 0 for a GPS position, higher for an estimate.
+    accuracy: int
     speed: int | None
     engine_on: bool | None
     timestamp: datetime | None
@@ -111,6 +113,7 @@ class Position:
             vehicle_id=int(data["entityId"]),
             latitude=data["latitude"] / 1_000_000,
             longitude=data["longitude"] / 1_000_000,
+            accuracy=_accuracy(data.get("radius")),
             speed=data.get("speed"),
             engine_on=engine_on,
             timestamp=_time(data.get("date")),
@@ -151,6 +154,12 @@ def shape(value: Any, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [shape(value[0], depth + 1)] if value else []
     return type(value).__name__
+
+
+def _accuracy(radius: Any) -> int:
+    """Return the accuracy in metres; 0 when it is missing or invalid."""
+    # Not isinstance: a bool is an int too.
+    return radius if type(radius) is int and radius > 0 else 0
 
 
 def _heading(points: Any) -> int | None:
