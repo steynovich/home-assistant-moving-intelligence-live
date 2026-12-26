@@ -62,19 +62,19 @@ _Avoid_: Registration, number plate
 
 These words are only for the translation files. In English, the terms above apply, so "accu" is right in Dutch but still a term to avoid in English.
 
-Address users informally, like Home Assistant does: "je" in Dutch. Use the wording of Home Assistant for common texts. Technical error details, the `{error}` placeholder, stay in English, and so does the fallback name "Vehicle".
+Address users informally, like Home Assistant does: "je" in Dutch and "du" in German. Use the wording of Home Assistant for common texts. Technical error details, the `{error}` placeholder, stay in English, and so does the fallback name "Vehicle".
 
-| English | Dutch |
-| --- | --- |
-| Vehicle | Voertuig |
-| Tracker | Tracker |
-| Position | Positie |
-| Trip | Rit |
-| Mileage | Kilometerstand |
-| Heading | Koers |
-| Engine | Motor |
-| Battery voltage | Accuspanning |
-| Reading (of the voltage) | Meting |
-| Refresh | Vernieuwen |
-| License plate | Kenteken |
-| Battery health | Accuconditie |
+| English | Dutch | German |
+| --- | --- | --- |
+| Vehicle | Voertuig | Fahrzeug |
+| Tracker | Tracker | Tracker |
+| Position | Positie | Position |
+| Trip | Rit | Fahrt |
+| Mileage | Kilometerstand | Kilometerstand |
+| Heading | Koers | Kurs |
+| Engine | Motor | Motor |
+| Battery voltage | Accuspanning | Batteriespannung |
+| Reading (of the voltage) | Meting | Messung |
+| Refresh | Vernieuwen | Aktualisieren |
+| License plate | Kenteken | Nummernschild |
+| Battery health | Accuconditie | Batteriezustand |

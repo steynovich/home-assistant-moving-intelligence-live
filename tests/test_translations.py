@@ -37,7 +37,7 @@ def placeholders(text: str) -> list[str]:
 
 def test_languages() -> None:
     """The languages of the README are there."""
-    assert {"nl"} <= set(LANGUAGES)
+    assert {"de", "nl"} <= set(LANGUAGES)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
