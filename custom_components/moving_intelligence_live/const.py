@@ -21,8 +21,6 @@ VEHICLE_UPDATE_INTERVAL = timedelta(hours=1)
 CONNECTION_GRACE_PERIOD = timedelta(seconds=60)
 
 KEY_ADDRESS = "address"
-KEY_CITY = "city"
-KEY_COUNTRY = "country"
 KEY_MILEAGE = "mileage"
 KEY_BATTERY_VOLTAGE = "battery_voltage"
 KEY_READ_BATTERY_VOLTAGE = "read_battery_voltage"

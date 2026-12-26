@@ -14,8 +14,6 @@
     "sensor": {
       "address": { "default": "mdi:map-marker" },
       "battery_voltage": { "default": "mdi:car-battery" },
-      "city": { "default": "mdi:city" },
-      "country": { "default": "mdi:flag" },
       "heading": { "default": "mdi:compass-outline" },
       "last_position_update": { "default": "mdi:map-marker-check" },
       "mileage": { "default": "mdi:counter" },

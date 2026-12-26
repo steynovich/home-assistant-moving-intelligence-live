@@ -33,8 +33,6 @@ from .const import (
     DOMAIN,
     KEY_ADDRESS,
     KEY_BATTERY_VOLTAGE,
-    KEY_CITY,
-    KEY_COUNTRY,
     KEY_MILEAGE,
 )
 from .coordinator import (
@@ -58,8 +56,8 @@ class LiveSensorDescription(SensorEntityDescription):
     attributes_fn: Callable[[Position], dict[str, str | None]] | None = None
 
 
-# These sensors exist only if the address is shown.
-ADDRESS_KEYS = (KEY_ADDRESS, KEY_CITY, KEY_COUNTRY)
+# Sensors of earlier versions; the address sensor has their values as attributes.
+REMOVED_KEYS = ("city", "country")
 
 LIVE_SENSORS = (
     LiveSensorDescription(
@@ -83,24 +81,6 @@ LIVE_SENSORS = (
             position.address[:MAX_LENGTH_STATE_STATE] if position.address else None
         ),
         attributes_fn=lambda position: asdict(position.address_parts),
-    ),
-    LiveSensorDescription(
-        key=KEY_CITY,
-        translation_key=KEY_CITY,
-        value_fn=lambda position: (
-            position.address_parts.city[:MAX_LENGTH_STATE_STATE]
-            if position.address_parts.city
-            else None
-        ),
-    ),
-    LiveSensorDescription(
-        key=KEY_COUNTRY,
-        translation_key=KEY_COUNTRY,
-        value_fn=lambda position: (
-            position.address_parts.country[:MAX_LENGTH_STATE_STATE]
-            if position.address_parts.country
-            else None
-        ),
     ),
     LiveSensorDescription(
         key="trip_start",
@@ -136,7 +116,7 @@ async def async_setup_entry(
         sensors: dict[tuple[int, str], Callable[[], Entity]] = {}
         for vehicle in data.vehicles.data.vehicles.values():
             for description in LIVE_SENSORS:
-                if description.key in ADDRESS_KEYS and not show_address(
+                if description.key == KEY_ADDRESS and not show_address(
                     entry, vehicle.id
                 ):
                     continue
@@ -155,24 +135,36 @@ async def async_setup_entry(
             )
         return sensors
 
+    _async_remove_old_sensors(hass, entry)
     _async_remove_hidden_addresses(hass, entry)
     async_add_vehicle_entities(entry, async_add_entities, wanted)
+
+
+@callback
+def _async_remove_old_sensors(
+    hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
+) -> None:
+    """Remove the sensors that this version no longer has."""
+    registry = er.async_get(hass)
+    suffixes = tuple(f"_{key}" for key in REMOVED_KEYS)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.domain == SENSOR_DOMAIN and entity.unique_id.endswith(suffixes):
+            registry.async_remove(entity.entity_id)
 
 
 @callback
 def _async_remove_hidden_addresses(
     hass: HomeAssistant, entry: MovingIntelligenceConfigEntry
 ) -> None:
-    """Remove address, city and country sensors that were turned off in the options."""
+    """Remove address sensors that were turned off in the options."""
     registry = er.async_get(hass)
     for vehicle_id in entry.runtime_data.vehicles.data.vehicles:
         if show_address(entry, vehicle_id):
             continue
-        for key in ADDRESS_KEYS:
-            if entity_id := registry.async_get_entity_id(
-                SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, key)
-            ):
-                registry.async_remove(entity_id)
+        if entity_id := registry.async_get_entity_id(
+            SENSOR_DOMAIN, DOMAIN, unique_id(vehicle_id, KEY_ADDRESS)
+        ):
+            registry.async_remove(entity_id)
 
 
 class LiveSensor(LiveEntity, SensorEntity):

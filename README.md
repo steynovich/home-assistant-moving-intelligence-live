@@ -24,8 +24,6 @@ calls an object.
 | Heading | Live | Compass direction in degrees: 0 is north, 90 is east. Keeps the last direction when the vehicle stands still |
 | Engine | Live | On or off |
 | Address | Live | Road, house number, postal code, city and country, see [Address](#address). On by default, see [Options](#options) |
-| City | Live | Shown and hidden together with the address |
-| Country | Live | Shown and hidden together with the address |
 | Last trip start | Live | When the current or last trip started |
 | Last trip end | Live | When the last trip ended. Unknown while the engine is on |
 | Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
@@ -68,6 +66,15 @@ Every part is also an attribute of the sensor. A part that is unknown is `null`.
 | `country` | `Nederland` |
 | `alias` | `Office`, the name of the place. It is not part of the state |
 
+To use one part, for example the city, in an automation or template:
+
+```yaml
+{{ state_attr("sensor.volvo_xc40_1234821_address", "city") }}
+```
+
+The separate City and Country sensors of earlier versions are removed. Use the
+`city` and `country` attributes instead.
+
 With a template you can put the parts in another order, for example
 `12 Dorpsstraat, Utrecht 3512 AB, Nederland`:
 
@@ -109,7 +116,7 @@ its own settings:
 
 | Option | Default | Description |
 | --- | --- | --- |
-| Show address, city and country | On | Adds the address, city and country sensors. Turning it off removes them |
+| Show address | On | Adds the address sensor. Turning it off removes it |
 | Read battery voltage periodically | Off | When off, the voltage is only read when you press the button |
 | Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
 
@@ -145,8 +152,8 @@ The licence plate and chassis number are not stored in Home Assistant.
 Coordinates and addresses are: Home Assistant keeps them in its history, by
 default for 10 days. That includes the attributes of the address sensor, such as
 the postal code and the name of a place. To prevent that, exclude the device tracker and the
-address, city and country sensors from the [recorder](https://www.home-assistant.io/integrations/recorder/).
-You can also turn off **Show address, city and country** in the [options](#options) of a vehicle.
+address sensor from the [recorder](https://www.home-assistant.io/integrations/recorder/).
+You can also turn off **Show address** in the [options](#options) of a vehicle.
 Addresses that are already in the history stay there until Home Assistant clears
 them.
 
