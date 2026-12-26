@@ -28,6 +28,7 @@ calls an object.
 | Last trip end | Live | When the last trip ended. Unknown while the engine is on |
 | Last position | Live | When the tracker last reported its position. An old time can mean the vehicle is parked, or that the tracker has no reception |
 | Mileage | Every hour | Only if your subscription and permissions allow it |
+| License plate | Every hour | Off by default, see [Options](#options). Only for vehicles that have one |
 | Battery voltage | On request, or at your own interval | Unknown until the first reading. Periodic readings are off by default, see [Options](#options) |
 | Read battery voltage | | Button that reads the battery voltage once |
 
@@ -117,6 +118,7 @@ its own settings:
 | Option | Default | Description |
 | --- | --- | --- |
 | Show address | On | Adds the address sensor. Turning it off removes it |
+| Show license plate | Off | Adds the license plate sensor. Turning it off removes it |
 | Read battery voltage periodically | Off | When off, the voltage is only read when you press the button |
 | Interval | 60 minutes | Time between readings, from 1 to 1440 minutes (24 hours) |
 
@@ -147,7 +149,10 @@ actions:
 
 ## Privacy
 
-The licence plate and chassis number are not stored in Home Assistant.
+The license plate is stored in Home Assistant only if **Show license plate** is on
+for the vehicle; it is off by default. Home Assistant keeps it in its history, and
+license plates that are already there stay until Home Assistant clears them. The
+chassis number is never stored.
 
 Coordinates and addresses are: Home Assistant keeps them in its history, by
 default for 10 days. That includes the attributes of the address sensor, such as

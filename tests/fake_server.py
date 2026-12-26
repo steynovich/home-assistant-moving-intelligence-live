@@ -16,7 +16,7 @@ ACCOUNT_ID = 777
 VOLVO = 1234821
 UNNAMED = 1234822
 
-# None of these may ever show up in Home Assistant.
+# None of these may show up in Home Assistant, unless the user asks for it.
 PRIVATE = {
     "license": "AB-123-C",
     "chassisNumber": "YV1PRIVATEVIN0001",

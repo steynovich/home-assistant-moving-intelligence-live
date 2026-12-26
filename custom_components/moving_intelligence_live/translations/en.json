@@ -67,6 +67,9 @@
       "last_position_update": {
         "name": "Last position"
       },
+      "license_plate": {
+        "name": "License plate"
+      },
       "mileage": {
         "name": "Mileage"
       },
@@ -113,11 +116,13 @@
         "description": "Every battery voltage reading may contact the tracker in the vehicle. **A short interval can drain the battery of a parked vehicle.**",
         "data": {
           "show_address": "Show address",
+          "show_license_plate": "Show license plate",
           "enabled": "Read battery voltage periodically",
           "interval": "Interval"
         },
         "data_description": {
           "show_address": "Adds a sensor with the address of the vehicle, which Home Assistant keeps in its history. Turning this off removes this sensor.",
+          "show_license_plate": "Adds a sensor with the license plate of the vehicle, which Home Assistant keeps in its history. Turning this off removes the sensor.",
           "enabled": "When this is off, the voltage is only read when you press the button of the vehicle.",
           "interval": "Time between readings, from 1 minute to 24 hours (1440 minutes)."
         }

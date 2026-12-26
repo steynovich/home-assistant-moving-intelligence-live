@@ -1,7 +1,7 @@
 """Data returned by the Moving Intelligence client.
 
-Only the fields the integration needs are kept: licence plate and chassis
-number are dropped here on purpose.
+Only the fields the integration needs are kept: the chassis number is dropped
+here on purpose. The license plate is kept for its sensor only.
 """
 
 from __future__ import annotations
@@ -29,6 +29,8 @@ class Vehicle:
     id: int
     brand: str | None
     model: str | None
+    # Not in the repr, so it can't end up in a log by accident.
+    license_plate: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Self:
@@ -37,6 +39,7 @@ class Vehicle:
             id=int(data["id"]),
             brand=_text(data.get("brand")),
             model=_text(data.get("model")),
+            license_plate=_text(data.get("license")),
         )
 
     @property

@@ -8,6 +8,8 @@ DOMAIN = "moving_intelligence_live"
 CONF_VOLTAGE = "voltage"
 # {CONF_SHOW_ADDRESS: {"<vehicle id>": bool}}
 CONF_SHOW_ADDRESS = "show_address"
+# {CONF_SHOW_LICENSE_PLATE: {"<vehicle id>": bool}}
+CONF_SHOW_LICENSE_PLATE = "show_license_plate"
 CONF_ENABLED = "enabled"
 CONF_INTERVAL = "interval"
 CONF_VEHICLE = "vehicle"
@@ -21,6 +23,7 @@ VEHICLE_UPDATE_INTERVAL = timedelta(hours=1)
 CONNECTION_GRACE_PERIOD = timedelta(seconds=60)
 
 KEY_ADDRESS = "address"
+KEY_LICENSE_PLATE = "license_plate"
 KEY_MILEAGE = "mileage"
 KEY_BATTERY_VOLTAGE = "battery_voltage"
 KEY_READ_BATTERY_VOLTAGE = "read_battery_voltage"

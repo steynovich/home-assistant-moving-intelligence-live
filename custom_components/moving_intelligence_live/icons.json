@@ -16,6 +16,7 @@
       "battery_voltage": { "default": "mdi:car-battery" },
       "heading": { "default": "mdi:compass-outline" },
       "last_position_update": { "default": "mdi:map-marker-check" },
+      "license_plate": { "default": "mdi:card-text-outline" },
       "mileage": { "default": "mdi:counter" },
       "trip_end": { "default": "mdi:clock-end" },
       "trip_start": { "default": "mdi:clock-start" }

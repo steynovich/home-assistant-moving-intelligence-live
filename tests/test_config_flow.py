@@ -154,10 +154,21 @@ async def test_options(
         str(key): key.description["suggested_value"]
         for key in result["data_schema"].schema
     }
-    assert suggested == {"show_address": True, "enabled": False, "interval": 60}
+    assert suggested == {
+        "show_address": True,
+        "show_license_plate": False,
+        "enabled": False,
+        "interval": 60,
+    }
 
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"show_address": True, "enabled": True, "interval": 1}
+        result["flow_id"],
+        {
+            "show_address": True,
+            "show_license_plate": False,
+            "enabled": True,
+            "interval": 1,
+        },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await until(lambda: hass.states.get("sensor.volvo_xc40_1234821_battery_voltage"))
@@ -165,10 +176,17 @@ async def test_options(
 
     result = await _pick(hass, loaded, UNNAMED)
     await hass.config_entries.options.async_configure(
-        result["flow_id"], {"show_address": False, "enabled": False, "interval": 30}
+        result["flow_id"],
+        {
+            "show_address": False,
+            "show_license_plate": False,
+            "enabled": False,
+            "interval": 30,
+        },
     )
     assert loaded.options == {
         "show_address": {str(VOLVO): True, str(UNNAMED): False},
+        "show_license_plate": {str(VOLVO): False, str(UNNAMED): False},
         "voltage": {
             str(VOLVO): {"enabled": True, "interval": 1},
             str(UNNAMED): {"enabled": False, "interval": 30},
@@ -188,7 +206,12 @@ async def test_options_interval_limits(
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {"show_address": True, "enabled": True, "interval": interval},
+            {
+                "show_address": True,
+                "show_license_plate": False,
+                "enabled": True,
+                "interval": interval,
+            },
         )
 
 

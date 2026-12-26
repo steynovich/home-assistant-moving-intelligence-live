@@ -31,6 +31,7 @@ from .const import (
     CONF_ENABLED,
     CONF_INTERVAL,
     CONF_SHOW_ADDRESS,
+    CONF_SHOW_LICENSE_PLATE,
     CONF_VOLTAGE,
     CONNECTION_GRACE_PERIOD,
     DEFAULT_VOLTAGE_INTERVAL,
@@ -76,6 +77,14 @@ def voltage_options(entry: ConfigEntry, vehicle_id: int) -> dict[str, Any]:
 def show_address(entry: ConfigEntry, vehicle_id: int) -> bool:
     """Return whether the vehicle shows its address."""
     shown: bool = entry.options.get(CONF_SHOW_ADDRESS, {}).get(str(vehicle_id), True)
+    return shown
+
+
+def show_license_plate(entry: ConfigEntry, vehicle_id: int) -> bool:
+    """Return whether the vehicle shows its license plate."""
+    shown: bool = entry.options.get(CONF_SHOW_LICENSE_PLATE, {}).get(
+        str(vehicle_id), False
+    )
     return shown
 
 
