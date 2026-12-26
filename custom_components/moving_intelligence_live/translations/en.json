@@ -59,7 +59,12 @@
         "name": "Address"
       },
       "battery_voltage": {
-        "name": "Battery voltage"
+        "name": "Battery voltage",
+        "state_attributes": {
+          "last_read": {
+            "name": "Last read"
+          }
+        }
       },
       "heading": {
         "name": "Heading"

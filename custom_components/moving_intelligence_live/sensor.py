@@ -261,6 +261,8 @@ class VoltageSensor(VehicleEntity[VoltageCoordinator], SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
     _attr_suggested_display_precision = 2
+    # Practically the same as the time of the recorded state.
+    _unrecorded_attributes = frozenset({"last_read"})
 
     @override
     async def async_added_to_hass(self) -> None:
@@ -280,3 +282,9 @@ class VoltageSensor(VehicleEntity[VoltageCoordinator], SensorEntity):
     def native_value(self) -> float | None:
         """Return the voltage."""
         return self.coordinator.data
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, datetime | None]:
+        """Return when the voltage was received."""
+        return {"last_read": self.coordinator.last_read}

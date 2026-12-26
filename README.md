@@ -130,6 +130,13 @@ With periodic readings on, the voltage is also read when Home Assistant starts a
 when the options change. With periodic readings off, the last value is not kept
 after a restart.
 
+The battery voltage sensor has the attribute `last_read` ("Last read"): the time
+Home Assistant received the voltage it shows. Moving Intelligence does not say when
+the voltage was measured, so the tracker may have measured it earlier. The
+attribute is not kept in the history, where the time of each state shows
+practically the same. An automation that triggers on any change of the sensor also
+runs when only `last_read` changes.
+
 ## Actions, triggers and conditions
 
 The integration does not add its own actions, triggers or conditions. You can

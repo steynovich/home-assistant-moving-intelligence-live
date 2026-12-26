@@ -381,6 +381,8 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
         self.client = client
         self.vehicle_id = vehicle_id
         self.error_code: int | None = None
+        # When the voltage in data was received.
+        self.last_read: datetime | None = None
 
     @override
     async def _async_update_data(self) -> float | None:
@@ -397,6 +399,7 @@ class VoltageCoordinator(DataUpdateCoordinator[float | None]):
                 error.retry_after = None  # always wait for the next interval
             raise error from err
         self.error_code = None
+        self.last_read = None if voltage is None else utcnow()
         return voltage
 
     async def async_refresh_now(self) -> None:
